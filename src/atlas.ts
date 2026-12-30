@@ -30,37 +30,25 @@ var api = (function () {
     });
     return out;
   }
-  function traceFlat(ctx, iso, clip?){
-    var rings=countryRings(iso), r, i, p, q, ring, a, b, drawing;
+  function traceFlat(ctx, iso){
+    var rings=countryRings(iso), r, i, p, ring;
     if(!rings.length) return false;
     ctx.beginPath();
     for(r=0;r<rings.length;r++){
       ring=rings[r];
-      if(!clip){
-        p=flatXY(ring[0][0]*PI/180, ring[0][1]*PI/180);
-        ctx.moveTo(p[0], p[1]);
-        for(i=1;i<ring.length;i++){
-          p=flatXY(ring[i][0]*PI/180, ring[i][1]*PI/180);
-          ctx.lineTo(p[0], p[1]);
-        }
-        ctx.closePath();
-        continue;
+      p=flatXY(ring[0][0]*PI/180, ring[0][1]*PI/180);
+      ctx.moveTo(p[0], p[1]);
+      for(i=1;i<ring.length;i++){
+        p=flatXY(ring[i][0]*PI/180, ring[i][1]*PI/180);
+        ctx.lineTo(p[0], p[1]);
       }
-      drawing=false;
-      for(i=0;i<ring.length;i++){
-        a=ring[i]; b=ring[(i+1)%ring.length];
-        if(hideRuUaCut(a[0], a[1], b[0], b[1])){ drawing=false; continue; }
-        p=flatXY(a[0]*PI/180, a[1]*PI/180);
-        q=flatXY(b[0]*PI/180, b[1]*PI/180);
-        if(!drawing){ ctx.moveTo(p[0], p[1]); drawing=true; }
-        ctx.lineTo(q[0], q[1]);
-      }
+      ctx.closePath();
     }
     return true;
   }
   (function mountAtlas() {
     var css = document.createElement("style");
-    css.textContent = "#map{transition:background-color .5s ease}#flatBox,#globeBox{position:absolute;inset:0;overflow:hidden;transition:opacity .5s ease}#flatBox{background:#4e8cb2}#globeBox{background:#16324a;opacity:0;pointer-events:none}#cvF,#cvG,#cvGgl{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}#cvGgl{visibility:hidden;opacity:0;pointer-events:none;z-index:0}#cvG{z-index:1;background:transparent}#cvF.drag,#cvG.drag{cursor:grabbing}#tipF,#tipG{position:absolute;z-index:4;pointer-events:none;background:#1f2a26;color:#fff;padding:5px 9px;border-radius:6px;font:600 13px/1.3 Manrope,system-ui,sans-serif;opacity:0;transform:translate(12px,12px);white-space:nowrap}#tipF small,#tipG small{display:block;opacity:.7;font-size:11px;font-weight:500}#atlas-html{position:absolute;inset:0;z-index:2;pointer-events:none;overflow:hidden;transition:opacity .35s ease}@media (prefers-reduced-motion:reduce){#map,#flatBox,#globeBox,#atlas-html{transition:none}}";
+    css.textContent = "#map{transition:background-color .5s ease}#flatBox,#globeBox{position:absolute;inset:0;overflow:hidden;transition:opacity .5s ease}#flatBox{background:#66abcf}#globeBox{background:#16324a;opacity:0;pointer-events:none}#cvF,#cvG,#cvGgl{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}#cvGgl{visibility:hidden;opacity:0;pointer-events:none;z-index:0}#cvG{z-index:1;background:transparent}#cvF.drag,#cvG.drag{cursor:grabbing}#tipF,#tipG{position:absolute;z-index:4;pointer-events:none;background:var(--glass,#162438ed);color:var(--text,#fff);padding:8px 12px;border:1px solid var(--edge,#ffffff38);border-radius:14px;box-shadow:0 6px 22px #0e294528;font:600 13px/1.3 sans-serif;opacity:0;max-width:min(280px,80vw);overflow-wrap:anywhere;width:max-content}#tipF small,#tipG small{display:block;opacity:.7;font-size:11px;font-weight:500}#atlas-html{position:absolute;inset:0;z-index:2;pointer-events:none;overflow:hidden;transition:opacity .35s ease}@media (prefers-reduced-motion:reduce){#map,#flatBox,#globeBox,#atlas-html{transition:none}}";
     document.head.appendChild(css);
     function box(id){ var d=document.createElement("div"); d.id=id; return d; }
     var fb=box("flatBox"), cv=document.createElement("canvas"); cv.id="cvF"; fb.appendChild(cv);
@@ -68,7 +56,7 @@ var api = (function () {
     var gb=box("globeBox"); var cv2=document.createElement("canvas"); cv2.id="cvG"; gb.appendChild(cv2);
     var tip2=document.createElement("div"); tip2.id="tipG"; gb.appendChild(tip2); root.appendChild(gb);
     var htmlPane=document.createElement("div"); htmlPane.id="atlas-html"; root.appendChild(htmlPane);
-    root.style.background="#4e8cb2";
+    root.style.background="#66abcf";
   })();
 
   // ===================== общая распаковка =====================
@@ -164,104 +152,6 @@ var api = (function () {
     if (e.name !== "Армения" && e.name !== "Азербайджан") return;
     for (var r = e.r0; r < e.r1; r++) if (rLen[r] < 4) rSkip[r] = 1;
   });
-  var edgeCut = {} as any;
-  (function buildEdgeCuts() {
-    var cell = 100, grid = {} as any, EX0 = [], EY0 = [], EX1 = [], EY1 = [], EOwn = [], EAt = [];
-    function bucketAdd(id, x0, y0, x1, y1) {
-      var i, j, k, xa = x0 < x1 ? x0 : x1, xb = x0 < x1 ? x1 : x0, ya = y0 < y1 ? y0 : y1, yb = y0 < y1 ? y1 : y0;
-      for (i = (xa / cell) | 0; i <= xb / cell; i++) {
-        for (j = (ya / cell) | 0; j <= yb / cell; j++) {
-          k = i + ":" + j;
-          (grid[k] || (grid[k] = [])).push(id);
-        }
-      }
-    }
-    byLayer.W.forEach(function (ei) {
-      var e = ents[ei], r, s, n, i, a, b, id;
-      for (r = e.r0; r < e.r1; r++) {
-        s = rStart[r]; n = rLen[r];
-        for (i = 0; i < n; i++) {
-          a = s + i; b = s + ((i + 1) % n); id = EX0.length;
-          EX0.push(LX[a]); EY0.push(LY[a]); EX1.push(LX[b]); EY1.push(LY[b]);
-          EOwn.push(ei); EAt.push(a);
-          bucketAdd(id, LX[a], LY[a], LX[b], LY[b]);
-        }
-      }
-    });
-    function cross(ax, ay, bx, by, cx, cy) { return (bx - ax) * (cy - ay) - (by - ay) * (cx - ax); }
-    function hitT(a, b) {
-      var ax = EX0[a], ay = EY0[a], bx = EX1[a], by = EY1[a];
-      var cx = EX0[b], cy = EY0[b], dx = EX1[b], dy = EY1[b];
-      var d1 = cross(cx, cy, dx, dy, ax, ay), d2 = cross(cx, cy, dx, dy, bx, by);
-      var d3 = cross(ax, ay, bx, by, cx, cy), d4 = cross(ax, ay, bx, by, dx, dy);
-      if (!(((d1 > 0 && d2 < 0) || (d1 < 0 && d2 > 0)) && ((d3 > 0 && d4 < 0) || (d3 < 0 && d4 > 0)))) return null;
-      var den = d1 - d2;
-      if (!den) return null;
-      var t = d1 / den;
-      return (t > 0.01 && t < 0.99) ? t : null;
-    }
-    function deepIn(oe, x, y, ex, ey) {
-      var len = Math.hypot(ex, ey) || 1, nx = -ey / len * 1.1, ny = ex / len * 1.1;
-      return inside(oe, x + nx, y + ny) && inside(oe, x - nx, y - ny);
-    }
-    var cuts = {} as any, seen = {} as any, id, xa, xb, ya, yb, i, j, bucket, m, other, t, pair;
-    var piece = [], cutIds = {} as any;
-    for (id = 0; id < EX0.length; id++) {
-      xa = EX0[id] < EX1[id] ? EX0[id] : EX1[id]; xb = EX0[id] < EX1[id] ? EX1[id] : EX0[id];
-      ya = EY0[id] < EY1[id] ? EY0[id] : EY1[id]; yb = EY0[id] < EY1[id] ? EY1[id] : EY0[id];
-      for (i = (xa / cell) | 0; i <= xb / cell; i++) {
-        for (j = (ya / cell) | 0; j <= yb / cell; j++) {
-          bucket = grid[i + ":" + j];
-          if (!bucket) continue;
-          for (m = 0; m < bucket.length; m++) {
-            other = bucket[m];
-            if (other <= id || EOwn[other] === EOwn[id]) continue;
-            pair = id + ":" + other;
-            if (seen[pair]) continue;
-            seen[pair] = 1;
-            t = hitT(id, other);
-            if (t == null) continue;
-            (cuts[id] || (cuts[id] = [])).push(t);
-            t = hitT(other, id);
-            if (t != null) (cuts[other] || (cuts[other] = [])).push(t);
-          }
-        }
-      }
-    }
-    Object.keys(cuts).forEach(function (sid) {
-      var idn = +sid, ts = cuts[sid], u = [], last = -1, prev = 0, ei = EOwn[idn], k, mid, x, y, o, oe;
-      cutIds[idn] = 1;
-      ts.sort(function (a, b) { return a - b; });
-      for (k = 0; k < ts.length; k++) if (ts[k] - last > 0.012) { u.push(ts[k]); last = ts[k]; }
-      u.push(1);
-      for (k = 0; k < u.length; k++) {
-        mid = (prev + u[k]) * 0.5;
-        x = EX0[idn] + (EX1[idn] - EX0[idn]) * mid;
-        y = EY0[idn] + (EY1[idn] - EY0[idn]) * mid;
-        var drop = false;
-        if (u[k] - prev > 0.02) {
-          for (o = 0; o < byLayer.W.length; o++) {
-            if (byLayer.W[o] <= ei) continue;
-            oe = ents[byLayer.W[o]];
-            if (inside(oe, x, y) && deepIn(oe, x, y, EX1[idn] - EX0[idn], EY1[idn] - EY0[idn])) { drop = true; break; }
-          }
-        }
-        piece.push({ id: idn, t0: prev, t1: u[k], drop: drop });
-        prev = u[k];
-      }
-    });
-    var spansBy = {} as any;
-    piece.forEach(function (p) {
-      if (p.drop || p.t1 - p.t0 < 0.015) return;
-      (spansBy[p.id] || (spansBy[p.id] = [])).push(p.t0, p.t1);
-    });
-    Object.keys(cutIds).forEach(function (sid) {
-      var idn = +sid, spans = spansBy[idn];
-      if (!spans) { edgeCut[EAt[idn]] = []; return; }
-      if (spans.length === 2 && spans[0] < 0.012 && spans[1] > 0.988) return;
-      edgeCut[EAt[idn]] = spans;
-    });
-  })();
   var NR = rStart.length;
 
   // ---------- общее состояние ----------
@@ -278,87 +168,6 @@ var api = (function () {
       }
     }
     return c;
-  }
-  var dnrlEnts = null, newRegEnts = null;
-  function entsNamed(names){
-    var out = [], ei, e;
-    if(!byLayer || !byLayer.R) return out;
-    for(ei=0; ei<byLayer.R.length; ei++){
-      e = ents[byLayer.R[ei]];
-      if(names[e.name]) out.push(e);
-    }
-    return out;
-  }
-  function hideReps(){
-    if(dnrlEnts) return dnrlEnts;
-    dnrlEnts = entsNamed({ "Донецкая Народная Республика": 1, "Луганская Народная Республика": 1 });
-    return dnrlEnts;
-  }
-  function frontierReps(){
-    if(newRegEnts) return newRegEnts;
-    newRegEnts = entsNamed({
-      "Донецкая Народная Республика": 1,
-      "Луганская Народная Республика": 1,
-      "Запорожская область": 1,
-      "Херсонская область": 1,
-      "Республика Крым": 1,
-      "Севастополь": 1
-    });
-    return newRegEnts;
-  }
-  function inList(list, lng, lat){
-    var lo = lng * 100, la = lat * 100, i;
-    for(i=0;i<list.length;i++) if(inside(list[i], lo, la)) return true;
-    return false;
-  }
-  function inCountryDeg(iso, lng, lat){
-    var rings = countryRings(iso), r, ring, i, j, inn, xi, yi, xj, yj;
-    for(r=0;r<rings.length;r++){
-      ring = rings[r]; inn = false; j = ring.length - 1;
-      for(i=0;i<ring.length;i++){
-        xi = ring[i][0]; yi = ring[i][1]; xj = ring[j][0]; yj = ring[j][1];
-        if((yi > lat) !== (yj > lat) && lng < (xj - xi) * (lat - yi) / ((yj - yi) || 1e-12) + xi) inn = !inn;
-        j = i;
-      }
-      if(inn) return true;
-    }
-    return false;
-  }
-  function hideRuUaCut(lng, lat, lng2, lat2){
-    var list = hideReps(), mx = (lng + lng2) / 2, my = (lat + lat2) / 2;
-    var dx = lng2 - lng, dy = lat2 - lat, len = Math.hypot(dx, dy) || 1e-9;
-    var ox = -dy / len * 0.12, oy = dx / len * 0.12;
-    if(inList(list, mx + ox, my + oy) && inList(list, mx - ox, my - oy)) return true;
-    if(inCountryDeg("UA", mx + ox, my + oy) || inCountryDeg("UA", mx - ox, my - oy)) return false;
-    return inList(list, mx, my);
-  }
-  function strokeRuUaFrontier(ctx, projectPt){
-    var reps = frontierReps(), ei, e, r, s, n, j, a, b, lng1, lat1, lng2, lat2, mx, my, dx, dy, len, ox, oy, outLng, outLat, q1, q2, drew = false;
-    if(!reps.length) return false;
-    ctx.beginPath();
-    for(ei=0; ei<reps.length; ei++){
-      e = reps[ei];
-      for(r=e.r0; r<e.r1; r++){
-        if(rHole[r]) continue;
-        s = rStart[r]; n = rLen[r];
-        for(j=0; j<n; j++){
-          a = s + j; b = s + ((j + 1) % n);
-          lng1 = LX[a] / 100; lat1 = LY[a] / 100; lng2 = LX[b] / 100; lat2 = LY[b] / 100;
-          mx = (lng1 + lng2) / 2; my = (lat1 + lat2) / 2;
-          dx = lng2 - lng1; dy = lat2 - lat1; len = Math.hypot(dx, dy) || 1e-9;
-          ox = -dy / len * 0.1; oy = dx / len * 0.1;
-          if(inList(reps, mx + ox, my + oy) && inList(reps, mx - ox, my - oy)) continue;
-          if(inList(reps, mx + ox, my + oy)){ outLng = mx - ox; outLat = my - oy; }
-          else { outLng = mx + ox; outLat = my + oy; }
-          if(inList(reps, outLng, outLat) || !inCountryDeg("UA", outLng, outLat)) continue;
-          q1 = projectPt(lng1, lat1); q2 = projectPt(lng2, lat2);
-          if(!q1 || !q2) continue;
-          ctx.moveTo(q1[0], q1[1]); ctx.lineTo(q2[0], q2[1]);
-          drew = true;
-        }
-      }
-    }
-    return drew;
   }
   function geoCovers(lo, la) {
     var rings = countryRings("UA");
@@ -486,9 +295,16 @@ var api = (function () {
   function showTip(tip, box, e, i) {
     if (i < 0) { tip.style.opacity = 0; return; }
     var r = box.getBoundingClientRect(), en = ents[i];
-    tip.innerHTML = ""; tip.appendChild(document.createTextNode(en.name));
-    if (en.sub) { var s = document.createElement("small"); s.textContent = en.sub; tip.appendChild(s); }
-    tip.style.left = (e.clientX - r.left) + "px"; tip.style.top = (e.clientY - r.top) + "px"; tip.style.opacity = 1;
+    if (tip.dataset.entity !== String(i)) {
+      tip.dataset.entity = String(i);
+      tip.textContent = en.name;
+      if (en.sub) { var s = document.createElement("small"); s.textContent = en.sub; tip.appendChild(s); }
+    }
+    var x = e.clientX - r.left, y = e.clientY - r.top;
+    var w = tip.offsetWidth, h = tip.offsetHeight;
+    tip.style.left = Math.max(4, x + 16 + w > r.width ? x - w - 12 : x + 12) + "px";
+    tip.style.top = Math.max(4, y + 16 + h > r.height ? y - h - 12 : y + 12) + "px";
+    tip.style.opacity = 1;
   }
   function setSelected(i) {
     selEnt = (i === selEnt) ? -1 : i;
@@ -529,9 +345,26 @@ var api = (function () {
     var box = $("flatBox"), cv = $("cvF"), ctx = cv.getContext("2d"), tip = $("tipF");
     var cw = 800, ch = 350, dpr = 1, k = 1, tx = 0, ty = 0, KMAX = 170, raf = 0;
     function kMin(){ var need = HF / WID * cw; return Math.max(0.4, Math.min(1, ch / Math.max(1, need))); }
-    var texF = new Image(); texF.onload = function () { texPix = null; byLayer.W.forEach(function (i) { ents[i]._fill = null; }); schedule(); }; texF.src = "geo/atlas-tf.jpg?v=94";
+    var texF = new Image();
+    // The projected polygons have small gaps. Back them with continuous inland
+    // coverage from the physical atlas, leaving coastal detail to the vector mask.
+    var inland = document.createElement("canvas");
+    texF.onload = function () {
+      inland.width = Math.min(texF.naturalWidth, 2000);
+      inland.height = Math.round(inland.width * texF.naturalHeight / texF.naturalWidth);
+      var g = inland.getContext("2d", { willReadFrequently: true });
+      g.drawImage(texF, 0, 0, inland.width, inland.height);
+      var pixels = g.getImageData(0, 0, inland.width, inland.height), d = pixels.data;
+      for (var i = 0; i < d.length; i += 4) {
+        // Blue dominates water in atlas-tf. Fade the mask across mixed shore pixels.
+        d[i + 3] = (Math.max(d[i], d[i + 1]) - d[i + 2] + 8) * 12;
+      }
+      g.putImageData(pixels, 0, 0);
+      schedule();
+    };
+    texF.src = "geo/atlas-tf.jpg?v=94";
     var relF = new Image();
-    var texPix = null, texPW = 0, texPH = 0, relPix = null, relW = 0, relH = 0, seaRGB = [78, 140, 178];
+    var relPix = null, relW = 0, relH = 0;
     relF.onload = function () {
       relPix = null; relMips = null;
       var kick = function () { ensureRelief(); schedule(); };
@@ -560,47 +393,10 @@ var api = (function () {
       g.drawImage(img, 0, 0, w, h);
       return { d: g.getImageData(0, 0, w, h).data, w: w, h: h };
     }
-    function pixAt(f) {
-      if (!texPix || !f) return null;
-      var x = Math.max(0, Math.min(texPW - 1, Math.round(f[0] / WID * texPW)));
-      var y = Math.max(0, Math.min(texPH - 1, Math.round(f[1] / HF * texPH)));
-      var o = (y * texPW + x) * 4;
-      return [texPix[o], texPix[o + 1], texPix[o + 2]];
-    }
-    function isWater(col) { return col && col[2] > col[0] + 10 && col[2] > col[1] + 2; }
-    function ensurePix() {
-      if (!texPix) {
-        var t = grab(texF, 2000);
-        if (t) {
-          texPix = t.d; texPW = t.w; texPH = t.h;
-          var sea = pixAt(flatXY(-40 * PI / 180, 25 * PI / 180));
-          if (sea && isWater(sea)) seaRGB = sea;
-        }
-      }
-    }
     function ensureRelief() {
       if (relPix || !relF.complete || !relF.naturalWidth) return;
       var r = grab(relF, 3600);
       if (r) { relPix = r.d; relW = r.w; relH = r.h; }
-    }
-    function countryFill(e) {
-      if (e._fill) return e._fill;
-      ensurePix();
-      if (!texPix) return "#8eae74";
-      var best = 0, br = e.r0, r, s, n, step, i, ax = 0, ay = 0, cnt = 0, acc = [0, 0, 0, 0], col, fx, fy;
-      for (r = e.r0; r < e.r1; r++) if (rLen[r] > best) { best = rLen[r]; br = r; }
-      s = rStart[br]; n = best; step = Math.max(1, (n / 28) | 0);
-      for (i = 0; i < n; i += step) { ax += FXv[s + i]; ay += FYv[s + i]; cnt++; }
-      ax /= cnt || 1; ay /= cnt || 1;
-      for (i = 0; i < n; i += step) {
-        fx = FXv[s + i] * 0.22 + ax * 0.78; fy = FYv[s + i] * 0.22 + ay * 0.78;
-        col = pixAt([fx, fy]);
-        if (!col || isWater(col)) continue;
-        acc[0] += col[0]; acc[1] += col[1]; acc[2] += col[2]; acc[3]++;
-        if (acc[3] >= 8) break;
-      }
-      e._fill = acc[3] ? ("rgb(" + ((acc[0] / acc[3]) | 0) + "," + ((acc[1] / acc[3]) | 0) + "," + ((acc[2] / acc[3]) | 0) + ")") : "#8eae74";
-      return e._fill;
     }
     var relMips = null;
     function buildMips() {
@@ -633,38 +429,27 @@ var api = (function () {
       var a = pix[(y0 * pw + x0) * stride], b = pix[(y0 * pw + x1) * stride];
       var c0 = pix[(y1 * pw + x0) * stride], d0 = pix[(y1 * pw + x1) * stride];
       var v0 = a * (1 - fx) * (1 - fy) + b * fx * (1 - fy) + c0 * (1 - fx) * fy + d0 * fx * fy;
-      var n = 220 + (v0 - 190) * 0.45;
-      if (n < 165) n = 165; else if (n > 242) n = 242;
+      var n = 237 + (v0 - 205) * 0.7;
+      if (n < 138) n = 138; else if (n > 255) n = 255;
       return n;
     }
     var shCanvas = document.createElement("canvas"), shCtx = shCanvas.getContext("2d", { willReadFrequently: true });
     var maskCanvas = document.createElement("canvas"), maskCtx = maskCanvas.getContext("2d");
     function paintCrisp(c, vx0, vy0, vx1, vy1) {
-      ensurePix();
-      var sea = "rgb(" + seaRGB[0] + "," + seaRGB[1] + "," + seaRGB[2] + ")";
-      function fillShown(list) {
-        list.forEach(function (i) {
-          var e = ents[i], r, on = false;
-          for (r = e.r0; r < e.r1; r++) if (RV[r]) { on = true; break; }
-          if (!on) return;
-          c.beginPath(); entPathFull(c, e);
-          c.fillStyle = countryFill(e);
-          c.fill("evenodd");
-        });
-      }
-      if (!texF.complete || !texF.naturalWidth) {
-        c.fillStyle = sea;
-        c.fillRect(vx0 - 40, vy0 - 40, (vx1 - vx0) + 80, (vy1 - vy0) + 80);
-        fillShown(byLayer.W);
-        fillShown(byLayer.R);
-        return;
-      }
+      var textured = texF.complete && texF.naturalWidth;
       c.imageSmoothingEnabled = true;
-      c.imageSmoothingQuality = "low";
-      c.drawImage(texF, 0, 0, WID, HF);
+      c.imageSmoothingQuality = "high";
+      if (textured) {
+        c.drawImage(texF, 0, 0, WID, HF);
+        c.fillStyle = "rgba(222,248,243,.32)";
+        c.fillRect(vx0, vy0, vx1 - vx0, vy1 - vy0);
+      } else {
+        c.fillStyle = "#b5d6bd";
+        c.fillRect(vx0, vy0, vx1 - vx0, vy1 - vy0);
+      }
       if (relPix) {
         buildMips();
-        var w = Math.max(2, Math.round(cw)), h = Math.max(2, Math.round(ch)), kk = cw / WID * k, cap = 180000;
+        var w = Math.max(2, Math.round(cw)), h = Math.max(2, Math.round(ch)), kk = cw / WID * k, cap = 360000;
         if (w * h > cap) { var sc = Math.sqrt(cap / (w * h)); w = Math.max(2, Math.round(w * sc)); h = Math.max(2, Math.round(h * sc)); }
         if (shCanvas.width !== w || shCanvas.height !== h) { shCanvas.width = w; shCanvas.height = h; }
         var pixSpan = relW / Math.max(1, k * w), mip = null;
@@ -691,8 +476,11 @@ var api = (function () {
       maskCtx.clearRect(0, 0, mw, mh);
       maskCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
       maskCtx.save();
+      // Sum the coverage of adjacent land polygons so antialiasing cannot expose sea between them.
+      maskCtx.globalCompositeOperation = "lighter";
       maskCtx.translate(tx, ty);
       maskCtx.scale(cw / WID * k, cw / WID * k);
+      if (textured) maskCtx.drawImage(inland, 0, 0, WID, HF);
       maskCtx.fillStyle = "#fff";
       function stamp(list) {
         var i, e, r, on;
@@ -717,7 +505,11 @@ var api = (function () {
       c.globalCompositeOperation = "destination-in";
       c.drawImage(maskCanvas, 0, 0, cw, ch);
       c.globalCompositeOperation = "destination-over";
-      c.fillStyle = sea;
+      var ocean = c.createLinearGradient(0, 0, cw * 0.32, ch);
+      ocean.addColorStop(0, "#508ecd");
+      ocean.addColorStop(0.52, "#74bfd7");
+      ocean.addColorStop(1, "#387bbd");
+      c.fillStyle = ocean;
       c.fillRect(0, 0, cw, ch);
       c.restore();
     }
@@ -727,10 +519,10 @@ var api = (function () {
       if (!arr || !arr.length) return;
       arr.forEach(function (b, i) { LAYERS.push({ key: key, b64: b, th: ths[i], style: style, ready: false, rank: i }); });
     }
-    addTiers("rv", G.rv, [0.35, 0.85, 1.35, 2.1], { c: "#1a6fa5", w: 1.4, a: 0.92 });
+    addTiers("rv", G.rv, [0.75, 2.6, 4.5, 7], { c: "#348fb4", w: 1, a: 0.56 });
     LAYERS.forEach(function (L) {
       if (L.key !== "rv") return;
-      L.style = { c: "#1a6fa5", w: [1.55, 1.25, 1.05, 0.9][L.rank] || 1, a: 0.92 };
+      L.style = { c: "#348fb4", w: [1.05, 0.9, 0.75, 0.6][L.rank] || 1, a: 0.56 };
     });
     function load(L) {
       var rd = reader(L.b64), n = rd.next(), ps = new Int32Array(n), pl = new Int32Array(n), bx = new Float32Array(n * 4), px = [], py = [], gx = [], gy = [];
@@ -763,46 +555,24 @@ var api = (function () {
       ty = h <= ch ? (ch - h) / 2 : Math.min(0, Math.max(ch - h, ty));
     }
     var RV = new Uint8Array(NR);
-    var thr2 = 0;     // вершины ближе порога (в долях пикселя) пропускаются: на мелком масштабе их не видно
+    // Keep shared vertices at every zoom, including the land mask and hover fills.
     function ringPath(c, r) {
       if (rSkip[r]) return;
-      var s = rStart[r], n = rLen[r], px = FXv[s], py = FYv[s]; c.moveTo(px, py);
-      for (var i = 1; i < n; i++) { var x = FXv[s + i], y = FYv[s + i], dx = x - px, dy = y - py; if (dx * dx + dy * dy < thr2 && i < n - 1) continue; c.lineTo(x, y); px = x; py = y; }
+      var s = rStart[r], n = rLen[r];
+      c.moveTo(FXv[s], FYv[s]);
+      for (var i = 1; i < n; i++) c.lineTo(FXv[s + i], FYv[s + i]);
       c.closePath();
     }
-    function ringStrokeFlat(c, r) {
-      if (rSkip[r]) return;
-      var s = rStart[r], n = rLen[r], i, a, b, cut, k, t0, t1, drawing = false;
-      if (n < 2) return;
-      for (i = 0; i < n; i++) {
-        a = s + i; b = s + ((i + 1) % n);
-        cut = edgeCut[a];
-        if (!cut) {
-          if (!drawing) { c.moveTo(FXv[a], FYv[a]); drawing = true; }
-          c.lineTo(FXv[b], FYv[b]);
-        } else if (!cut.length) drawing = false;
-        else {
-          for (k = 0; k < cut.length; k += 2) {
-            t0 = cut[k]; t1 = cut[k + 1];
-            c.moveTo(FXv[a] + (FXv[b] - FXv[a]) * t0, FYv[a] + (FYv[b] - FYv[a]) * t0);
-            c.lineTo(FXv[a] + (FXv[b] - FXv[a]) * t1, FYv[a] + (FYv[b] - FYv[a]) * t1);
-          }
-          drawing = false;
-        }
-      }
-    }
-    function entStrokeFlat(c, e) { for (var r = e.r0; r < e.r1; r++) if (RV[r]) ringStrokeFlat(c, r); }
     function entPath(c, e) { for (var r = e.r0; r < e.r1; r++) if (RV[r]) ringPath(c, r); }
     function entPathFull(c, e) { for (var r = e.r0; r < e.r1; r++) ringPath(c, r); }
     var bc = document.createElement("canvas"), bctx = bc.getContext("2d"), bkey = "", snapTx = 0, snapTy = 0, snapK = 1, hold = 0, zoomIdle: any = 0, fitted = false;
     var rc = document.createElement("canvas"), rctx = rc.getContext("2d");
     var land = document.createElement("canvas"), lctx = land.getContext("2d"), lkey = "";
     function reliefSig() {
-      return [cw, ch, dpr, Math.round(k * 1000), Math.round(tx), Math.round(ty), texF.complete ? 1 : 0, relF.complete ? 1 : 0].join("|");
+      return [cw, ch, dpr, Math.round(k * 1000), Math.round(tx), Math.round(ty), texF.complete ? 1 : 0, relPix ? 1 : 0].join("|");
     }
     function base() {
       var kk = cw / WID * k, vx0 = -tx / kk, vx1 = (cw - tx) / kk, vy0 = -ty / kk, vy1 = (ch - ty) / kk, px1 = 1.4 / kk, r;
-      thr2 = Math.pow(1.3 / kk, 2);
       stampIso();
       for (r = 0; r < NR; r++) RV[r] = (rbx1[r] < vx0 || rbx0[r] > vx1 || rby1[r] < vy0 || rby0[r] > vy1 || (rbx1[r] - rbx0[r] < px1 && rby1[r] - rby0[r] < px1)) ? 0 : 1;
       var rk = reliefSig();
@@ -824,8 +594,6 @@ var api = (function () {
           RV[r] = 1;
         }
       }
-      var detailThr = thr2;
-      thr2 = 0;
       byLayer.W.forEach(function (i) {
         var e = ents[i];
         if (e.name === "Украина") {
@@ -856,22 +624,6 @@ var api = (function () {
           c.fill("evenodd");
         });
       });
-      thr2 = detailThr;
-      /* country borders only — thin, no region outlines */
-      c.lineWidth = Math.max(0.7, 1.0) / kk;
-      c.strokeStyle = "rgba(30,22,10,.5)";
-      c.lineJoin = "round";
-      c.lineCap = "round";
-      byLayer.W.forEach(function (i) {
-        var e = ents[i];
-        if (e.name === "Украина") return; // drawn via traceFlat below
-        c.beginPath(); entPath(c, e); c.stroke();
-      });
-      // always draw RU/UA country outline once
-      c.lineWidth = Math.max(0.8, 1.1) / kk;
-      if (traceFlat(c, "RU", true)) c.stroke();
-      if (traceFlat(c, "UA", true)) c.stroke();
-      if (strokeRuUaFrontier(c, function (lng, lat) { return flatXY(lng * PI / 180, lat * PI / 180); })) c.stroke();
       (function paintFlatOverlays(){
         var ids = Object.keys(washIso), k, iso, rings, ring, i, p, minx, miny, maxx, maxy, sw, sh;
         for (k in markC) if (ids.indexOf(k) < 0) ids.push(k);
@@ -896,7 +648,7 @@ var api = (function () {
             c.fillStyle = fillDot();
             c.fill();
             c.lineWidth = 1.2 / kk;
-            c.strokeStyle = "rgba(90,56,12,.9)";
+            c.strokeStyle = "rgba(255,255,255,.96)";
             c.stroke();
           }
         }
@@ -936,7 +688,7 @@ var api = (function () {
       var pw = Math.round(cw * dpr), ph = Math.round(ch * dpr);
       var dragging = cv.classList.contains("drag");
       var settled = !dragging && !hold;
-      var key = [cw, ch, dpr, Math.round(k * 1000), settled ? Math.round(tx) : "m", settled ? Math.round(ty) : "m", show.rd ? 1 : 0, show.rl ? 1 : 0, show.rv ? 1 : 0, texF.complete ? 1 : 0, relF.complete ? 1 : 0, markRev].join("|");
+      var key = [cw, ch, dpr, Math.round(k * 1000), settled ? Math.round(tx) : "m", settled ? Math.round(ty) : "m", show.rd ? 1 : 0, show.rl ? 1 : 0, show.rv ? 1 : 0, texF.complete ? 1 : 0, relPix ? 1 : 0, markRev].join("|");
       if (bc.width !== pw || bc.height !== ph) { bc.width = pw; bc.height = ph; rc.width = pw; rc.height = ph; bkey = ""; }
       if (settled && key !== bkey && !(routesOnly && bkey)) { base(); bkey = key; snapTx = tx; snapTy = ty; snapK = k; }
       if (settled) {
@@ -961,7 +713,7 @@ var api = (function () {
       }
       if (!settled) return;
       var kk = cw / WID * k; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.save(); ctx.translate(tx, ty); ctx.scale(kk, kk); ctx.lineJoin = "round";
-      ([[hoverEnt, "rgba(255,248,220,.66)"], [selEnt, "rgba(255,214,140,.72)"]] as [number, string][]).forEach(function (h) {
+      ([[hoverEnt, "rgba(255,255,255,.36)"], [selEnt, "rgba(255,206,117,.58)"]] as [number, string][]).forEach(function (h) {
         if (h[0] < 0) return;
         var e = ents[h[0]], hi, host;
         var hosts = hostEntities(e);
@@ -1182,7 +934,7 @@ var api = (function () {
         return s;
       }
       var vs = sh(g.VERTEX_SHADER, "attribute vec2 a;varying vec2 v;void main(){v=a;gl_Position=vec4(a,0.0,1.0);}");
-      var fs = sh(g.FRAGMENT_SHADER, "precision mediump float;varying vec2 v;uniform sampler2D uTex;uniform float uLon,uLat,uR,uCx,uCy,uW,uH,uHas;const float PI=3.14159265;void main(){float px=(v.x*.5+.5)*uW;float py=(.5-v.y*.5)*uH;float nx=(px-uCx)/uR;float ny=(uCy-py)/uR;float r2=nx*nx+ny*ny;if(r2>=1.0){gl_FragColor=vec4(0.086,0.196,0.290,1.0);return;}float nz=sqrt(1.0-r2);float cp=cos(uLat),sp=sin(uLat),cl=cos(uLon),sl=sin(uLon);float Y=ny*cp+nz*sp;float z1=-ny*sp+nz*cp;float X=nx*cl+z1*sl;float Z=-nx*sl+z1*cl;float u=atan(X,Z)/(2.0*PI)+.5;float vv=.5+asin(clamp(Y,-1.0,1.0))/PI;vec3 col=uHas>.5?texture2D(uTex,vec2(u,vv)).rgb:vec3(.55,.70,.80);float limb=pow(nz,.55);col*=.86+.14*limb;float atmos=pow(1.0-nz,2.6);col=mix(col,vec3(.62,.82,.98),atmos*.42);gl_FragColor=vec4(col,1.0);}");
+      var fs = sh(g.FRAGMENT_SHADER, "precision highp float;varying vec2 v;uniform sampler2D uTex;uniform float uLon,uLat,uR,uCx,uCy,uW,uH,uHas;const float PI=3.14159265;void main(){float px=(v.x*.5+.5)*uW;float py=(.5-v.y*.5)*uH;float nx=(px-uCx)/uR;float ny=(uCy-py)/uR;float r2=nx*nx+ny*ny;if(r2>=1.0){gl_FragColor=vec4(0.0);return;}float nz=sqrt(1.0-r2);float cp=cos(uLat),sp=sin(uLat),cl=cos(uLon),sl=sin(uLon);float Y=ny*cp+nz*sp;float z1=-ny*sp+nz*cp;float X=nx*cl+z1*sl;float Z=-nx*sl+z1*cl;float u=atan(X,Z)/(2.0*PI)+.5;float vv=.5+asin(clamp(Y,-1.0,1.0))/PI;vec3 col=uHas>.5?texture2D(uTex,vec2(u,vv)).rgb:vec3(.55,.70,.80);float limb=pow(nz,.55);col*=.86+.14*limb;float atmos=pow(1.0-nz,2.6);col=mix(col,vec3(.62,.82,.98),atmos*.42);gl_FragColor=vec4(col,1.0);}");
       if (!vs || !fs) { sphereMode = "cpu"; return false; }
       var p = g.createProgram(); g.attachShader(p, vs); g.attachShader(p, fs); g.bindAttribLocation(p, 0, "a"); g.linkProgram(p);
       if (!g.getProgramParameter(p, g.LINK_STATUS)) { sphereMode = "cpu"; return false; }
@@ -1337,40 +1089,8 @@ var api = (function () {
         if (started) ctx.closePath();
       }
     }
-    function projHundreds(x, y) {
-      var lo = x * D2R, la = y * D2R, X = Math.cos(la) * Math.sin(lo), Y = Math.sin(la), Z = Math.cos(la) * Math.cos(lo);
-      var x1 = X * cl - Z * sl, zz = X * sl + Z * cl, y2 = Y * cp - zz * sp, z = Y * sp + zz * cp;
-      if (z <= 0.02) return null;
-      return [cx + R * x1, cy - R * y2];
-    }
-    function strokeRings(e, min2) {
-      min2 = min2 || 0;
-      for (var r = e.r0; r < e.r1; r++) {
-        if (rSkip[r] || !RVg[r]) continue;
-        var s = rStart[r], n = rLen[r], i, a, b, cut, drawing = false, px = 0, py = 0, x, y, dx, dy, k, p0, p1;
-        for (i = 0; i < n; i++) {
-          a = s + i; b = s + ((i + 1) % n);
-          cut = e.L === "W" ? edgeCut[a] : undefined;
-          if (cut) {
-            drawing = false;
-            for (k = 0; k < cut.length; k += 2) {
-              p0 = projHundreds(LX[a] + (LX[b] - LX[a]) * cut[k], LY[a] + (LY[b] - LY[a]) * cut[k]);
-              p1 = projHundreds(LX[a] + (LX[b] - LX[a]) * cut[k + 1], LY[a] + (LY[b] - LY[a]) * cut[k + 1]);
-              if (!p0 || !p1) continue;
-              ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]);
-            }
-            continue;
-          }
-          if (!ZV[a] || !ZV[b]) { drawing = false; continue; }
-          if (!drawing) { ctx.moveTo(SX[a], SY[a]); drawing = true; px = SX[a]; py = SY[a]; }
-          x = SX[b]; y = SY[b];
-          if (min2) { dx = x - px; dy = y - py; if (dx * dx + dy * dy < min2 && i < n - 1) continue; }
-          ctx.lineTo(x, y); px = x; py = y;
-        }
-      }
-    }
-    function fillGeo(iso, clip?){
-      var rings=countryRings(iso), r, i, n, lo, la, X, Y, Z, x1, zz, y2, zc, pts, a, b, p, started, g0, g1;
+    function fillGeo(iso){
+      var rings=countryRings(iso), r, i, n, lo, la, X, Y, Z, x1, zz, y2, zc, pts, a, b, p, started;
       if(!rings.length) return false;
       function proj(pt){
         lo=pt[0]*PI/180; la=pt[1]*PI/180;
@@ -1392,10 +1112,6 @@ var api = (function () {
         started=false;
         for(i=0;i<n;i++){
           a=pts[i]; b=pts[(i+1)%n];
-          if(clip){
-            g0=rings[r][i]; g1=rings[r][(i+1)%n];
-            if(hideRuUaCut(g0[0], g0[1], g1[0], g1[1])){ started=false; continue; }
-          }
           if(a.z<=0.025 && b.z<=0.025) continue;
           if(!started){
             p=a.z>0.025?a:mid(a,b);
@@ -1406,7 +1122,7 @@ var api = (function () {
           if(a.z>0.025 && b.z>0.025) ctx.lineTo(b.x, b.y);
           else if(a.z>0.025 && b.z<=0.025){ p=mid(a,b); ctx.lineTo(p.x, p.y); }
         }
-        if(started && !clip) ctx.closePath();
+        if(started) ctx.closePath();
       }
       return true;
     }
@@ -1442,7 +1158,7 @@ var api = (function () {
           ctx.arc(dot.x, dot.y, 6.5, 0, 2*PI);
           ctx.fillStyle=fillDot();
           ctx.fill();
-          ctx.strokeStyle="rgba(90,56,12,.9)";
+          ctx.strokeStyle="rgba(255,255,255,.96)";
           ctx.lineWidth=1;
           ctx.stroke();
         }
@@ -1468,13 +1184,18 @@ var api = (function () {
       if (glOn) paintSphere();
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, cv.width, cv.height);
-      ctx.fillStyle = "#16324a";
+      var sky = ctx.createRadialGradient(cx * dpr, cy * dpr, R * dpr * 0.98, cx * dpr, cy * dpr, R * dpr * 1.9);
+      sky.addColorStop(0, "#58b9f4");
+      sky.addColorStop(0.06, "#204b79");
+      sky.addColorStop(0.32, "#0e2749");
+      sky.addColorStop(1, "#061325");
+      ctx.fillStyle = sky;
       ctx.fillRect(0, 0, cv.width, cv.height);
       glcv.style.opacity = "0";
       glcv.style.visibility = "hidden";
       if (glOn) {
         try { if (gl) gl.flush(); ctx.drawImage(glcv, 0, 0); }
-        catch (err) { sphereMode = "cpu"; }
+        catch (err) { sphereMode = "cpu"; glOn = false; }
       }
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       if (!glOn) {
@@ -1545,17 +1266,7 @@ var api = (function () {
           ctx.fill("evenodd");
         });
       });
-      /* country borders only on globe — thin */
-      ctx.lineWidth = 1.1;
-      ctx.strokeStyle = "rgba(30,22,10,.55)";
-      ctx.lineJoin = "round";
-      if (strokeRuUaFrontier(ctx, function (lng, lat) {
-        var lo = lng * PI / 180, la = lat * PI / 180, X = Math.cos(la) * Math.sin(lo), Y = Math.sin(la), Z = Math.cos(la) * Math.cos(lo);
-        var x1 = X * cl - Z * sl, zz = X * sl + Z * cl, y2 = Y * cp - zz * sp, zc = Y * sp + zz * cp;
-        if (zc <= 0.02) return null;
-        return [cx + R * x1, cy - R * y2];
-      })) ctx.stroke();
-      ([[hoverEnt, "rgba(255,248,220,.66)"], [selEnt, "rgba(255,214,140,.72)"]] as [number, string][]).forEach(function (h) {
+      ([[hoverEnt, "rgba(255,255,255,.36)"], [selEnt, "rgba(255,206,117,.58)"]] as [number, string][]).forEach(function (h) {
         if (h[0] < 0) return;
         var e = ents[h[0]], hi, host, hosts = hostEntities(e);
         for (hi = 0; hi < hosts.length; hi++) {
@@ -1585,7 +1296,7 @@ var api = (function () {
         if (!layers) return;
         layers.forEach(function (L) {
           if (!views.flat.netOn(L.key)) return;
-          var need = (L.key === "rv" ? [0.7, 1.15, 1.7, 2.3] : [1.05, 1.7, 2.6, 3.8])[L.rank || 0] || 4;
+          var need = (L.key === "rv" ? [0.8, 1.8, 2.8, 4.3] : [1.05, 1.7, 2.6, 3.8])[L.rank || 0] || 4;
           if (zoom < need) return;
           views.flat.ensure(L);
           if (!L.gx) return;
@@ -1615,14 +1326,14 @@ var api = (function () {
               prev = cur;
             }
           }
-          ctx.strokeStyle = L.style.c; ctx.globalAlpha = L.style.a * 0.9; ctx.lineWidth = (L.style.w || 0.8) + zoom * 0.12;
+          ctx.strokeStyle = L.style.c; ctx.globalAlpha = L.style.a * 0.9; ctx.lineWidth = (L.style.w || 0.8) + Math.min(zoom * 0.08, 0.55);
           ctx.setLineDash([]); ctx.stroke();
           ctx.globalAlpha = 1;
         });
       })();
-      var sh = ctx.createRadialGradient(cx - R * 0.35, cy - R * 0.4, R * 0.15, cx, cy, R); sh.addColorStop(0, "rgba(255,255,255,.06)"); sh.addColorStop(0.65, "rgba(0,0,0,0)"); sh.addColorStop(1, "rgba(0,0,0,.30)");
+      var sh = ctx.createRadialGradient(cx - R * 0.35, cy - R * 0.4, R * 0.15, cx, cy, R); sh.addColorStop(0, "rgba(255,255,255,.06)"); sh.addColorStop(0.65, "rgba(0,0,0,0)"); sh.addColorStop(1, "rgba(10,55,106,.22)");
       ctx.fillStyle = sh; ctx.beginPath(); ctx.arc(cx, cy, R, 0, 2 * PI); ctx.fill(); ctx.restore();
-      ctx.beginPath(); ctx.arc(cx, cy, R, 0, 2 * PI); ctx.strokeStyle = "rgba(0,0,0,.45)"; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.beginPath(); ctx.arc(cx, cy, R, 0, 2 * PI); ctx.strokeStyle = "rgba(189,234,255,.55)"; ctx.lineWidth = 1.5; ctx.stroke();
       if (!fast) {
         if (gBase.width !== cv.width || gBase.height !== cv.height) { gBase.width = cv.width; gBase.height = cv.height; }
         gbx.setTransform(1, 0, 0, 1, 0, 0);
@@ -1820,7 +1531,7 @@ var api = (function () {
       focusCam(m, from);
       if (next && next.drawNow) next.drawNow();
     }
-    root.style.background = m === "globe" ? "#16324a" : "#4e8cb2";
+    root.style.background = m === "globe" ? "#16324a" : "#66abcf";
     var labels = $("atlas-html");
     var token = ++modeFade;
     if (changed && labels) {

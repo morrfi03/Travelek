@@ -1,10 +1,10 @@
-import { AIRPORTS, BUILTIN, CITIES, STATIONS, airportCodeOf, ensureFlightPairs, flightAllowed, hav, loadCatalog, planeNavWarnings } from "./catalog.js?v=131";
-import { ROUTES, assembleRoutes, deleted, drawNavZones, isStrictRoutes, loadAppSettings, loadDeleted, loadExtra, loadWorldPlaces, navLimitsOn, navZonesOn, norm, place, safeSetItem, saveAppSettings, saveDeleted, saveExtra, scheduleCloudSave, searchCatalog, setDeleted, setRoutes, shipNavWarnings, shownPlace, worldRegionMap } from "./cloud.js?v=131";
-import { CITY_LABELS, COLORS, buildGeoSync, buildYearFilter, carAllowed, datedPast, isFuture, modeFilter, pathKm, pumpRoads, reindexStations, roadCache, roadKey, roadQueue, setModeFilter, startTripPlay, stopTripPlay, trainAllowed, tripPlay, updateLiveTrip, yearFilter } from "./roads.js?v=131";
-import { createMap } from "./atlas.js?v=131";
-import { bindScreen } from "./screen.js?v=131";
-import { filterRoutes, rememberDeleted, removeTrip, upsertTrip, withoutRoute } from "./diary.js?v=131";
-import { marksForTab, placesVisitKey, routeBagKey } from "./visit.js?v=131";
+import { AIRPORTS, BUILTIN, CITIES, STATIONS, airportCodeOf, ensureFlightPairs, flightAllowed, hav, loadCatalog, planeNavWarnings } from "./catalog.js?v=132";
+import { ROUTES, assembleRoutes, deleted, drawNavZones, isStrictRoutes, loadAppSettings, loadDeleted, loadExtra, loadWorldPlaces, navLimitsOn, navZonesOn, norm, place, safeSetItem, saveAppSettings, saveDeleted, saveExtra, scheduleCloudSave, searchCatalog, setDeleted, setRoutes, shipNavWarnings, shownPlace, worldRegionMap } from "./cloud.js?v=132";
+import { CITY_LABELS, COLORS, buildGeoSync, buildYearFilter, carAllowed, datedPast, isFuture, modeFilter, pathKm, pumpRoads, reindexStations, roadCache, roadKey, roadQueue, setModeFilter, startTripPlay, stopTripPlay, trainAllowed, tripPlay, updateLiveTrip, yearFilter } from "./roads.js?v=132";
+import { createMap } from "./atlas.js?v=132";
+import { bindScreen } from "./screen.js?v=132";
+import { filterRoutes, rememberDeleted, removeTrip, upsertTrip, withoutRoute } from "./diary.js?v=132";
+import { marksForTab, placesVisitKey, routeBagKey } from "./visit.js?v=132";
 "use strict";
 /* map */
 export var map;
@@ -50,12 +50,6 @@ try {
 }
 catch (e) { }
 var baseLayer = null, worldLayer = null;
-function mapPalette() {
-    var theme = document.documentElement.getAttribute("data-theme") || "dark";
-    if (theme === "light")
-        return { land: "#f4f1ea", edge: "#d5dee8", line: "#b7c3cf", ru: "#e7efe6" };
-    return { land: "#1a2c3d", edge: "#24384c", line: "#8fb4ce", ru: "#203448" };
-}
 function smoothRing(ring) {
     if (!ring || ring.length < 4)
         return ring;
@@ -107,23 +101,10 @@ function drawWorld() {
     worldLayer.clearLayers();
     if (typeof COUNTRY_LIST === "undefined" || !COUNTRY_LIST)
         return;
-    var pal = mapPalette();
-    var style = { color: pal.line, weight: 0.7, opacity: .9, lineJoin: "round", lineCap: "round", fillColor: pal.land, fillOpacity: 1, interactive: false, smoothFactor: 0 };
-    var ruStyle = { color: pal.line, weight: 0.85, opacity: 1, lineJoin: "round", lineCap: "round", fillColor: pal.ru, fillOpacity: 1, interactive: false, smoothFactor: 0 };
-    var cnStyle = { color: pal.line, weight: 0.8, opacity: 1, lineJoin: "round", lineCap: "round", fillColor: pal.land, fillOpacity: 1, interactive: false, smoothFactor: 0 };
+    var landColor = document.documentElement.dataset.theme === "light" ? "#f4f1ea" : "#1a2c3d";
+    var style = { stroke: false, weight: 0, opacity: 0, fillColor: landColor, fillOpacity: 1, interactive: false, smoothFactor: 0 };
     var cover = { HK: 1, MO: 1, AB: 1, OS: 1 };
-    /* Толстая обводка цветом заливки закрывает щели между соседними странами. */
-    var landUnderlay = { color: pal.land, weight: 1.15, opacity: 1, lineJoin: "round", lineCap: "round", fillColor: pal.land, fillOpacity: 1, interactive: false, smoothFactor: 0 };
-    var ruUnderlay = { color: pal.ru, weight: 1.15, opacity: 1, lineJoin: "round", lineCap: "round", fillColor: pal.ru, fillOpacity: 1, interactive: false, smoothFactor: 0 };
-    COUNTRY_LIST.forEach(function (c) {
-        if (c.i === "RU" || typeof polysOf !== "function")
-            return;
-        polysOf(c).forEach(function (poly) { paintOn(worldLayer, poly, landUnderlay, true); });
-    });
     var ruCountry = COUNTRY_LIST.find(function (c) { return c.i === "RU"; });
-    if (ruCountry && typeof polysOf === "function") {
-        polysOf(ruCountry).forEach(function (poly) { paintOn(worldLayer, poly, ruUnderlay, true); });
-    }
     COUNTRY_LIST.forEach(function (c) {
         if (c.i === "RU" || c.i === "CN" || cover[c.i])
             return;
@@ -132,22 +113,20 @@ function drawWorld() {
         polysOf(c).forEach(function (poly) { paintOn(worldLayer, poly, style, true); });
     });
     /* Силуэт страны под регионами закрывает щели между субъектами. */
-    var ruBaseStyle = { color: pal.ru, weight: 0, opacity: 0, fillColor: pal.ru, fillOpacity: 1, interactive: false, smoothFactor: 0 };
     if (ruCountry && typeof polysOf === "function") {
-        polysOf(ruCountry).forEach(function (poly) { paintOn(worldLayer, poly, ruBaseStyle, true); });
+        polysOf(ruCountry).forEach(function (poly) { paintOn(worldLayer, poly, style, true); });
     }
     var regs = (typeof RUSSIA_REGIONS !== "undefined" && RUSSIA_REGIONS) ? RUSSIA_REGIONS : [];
     regs.forEach(function (reg) {
-        polysOf(reg).forEach(function (poly) { paintOn(worldLayer, poly, ruStyle, true); });
+        polysOf(reg).forEach(function (poly) { paintOn(worldLayer, poly, style, true); });
     });
-    var cnBase = { color: pal.land, weight: 0, opacity: 0, fillColor: pal.land, fillOpacity: 1, interactive: false, smoothFactor: 0 };
     var cnCountry = COUNTRY_LIST.find(function (c) { return c.i === "CN"; });
     if (cnCountry && typeof polysOf === "function") {
-        polysOf(cnCountry).forEach(function (poly) { paintOn(worldLayer, poly, cnBase, true); });
+        polysOf(cnCountry).forEach(function (poly) { paintOn(worldLayer, poly, style, true); });
     }
     var cnRegs = (typeof CHINA_REGIONS !== "undefined" && CHINA_REGIONS) ? CHINA_REGIONS : [];
     cnRegs.forEach(function (reg) {
-        polysOf(reg).forEach(function (poly) { paintOn(worldLayer, poly, cnStyle, true); });
+        polysOf(reg).forEach(function (poly) { paintOn(worldLayer, poly, style, true); });
     });
     ["HK", "MO", "AB", "OS"].forEach(function (id) {
         var cap = COUNTRY_LIST.find(function (c) { return c.i === id; });
@@ -272,38 +251,6 @@ function drawNet() {
     var theme = document.documentElement.getAttribute("data-theme") || "dark";
     ctx.lineJoin = "round";
     ctx.lineCap = "round";
-    ctx.strokeStyle = theme === "light" ? "rgba(72,48,28,.72)" : "rgba(232,214,186,.92)";
-    ctx.lineWidth = z >= 6 ? 1.25 : 1.05;
-    ctx.beginPath();
-    if (typeof REGIONS_BY !== "undefined" && REGIONS_BY) {
-        Object.keys(REGIONS_BY).forEach(function (code) {
-            var list = REGIONS_BY[code], i, reg, polys, k, ring, p, pt, on;
-            for (i = 0; i < list.length; i++) {
-                reg = list[i];
-                if (z < 5 && reg.b && (reg.b[2] - reg.b[0]) < 1.1 && Math.min(8, reg.b[3] - reg.b[1]) < 1.1)
-                    continue;
-                if (reg.b && (reg.b[2] < south || reg.b[0] > north))
-                    continue;
-                polys = polysOf(reg);
-                for (k = 0; k < polys.length; k++) {
-                    ring = polys[k][0];
-                    if (!ring || ring.length < 2)
-                        continue;
-                    on = false;
-                    for (p = 0; p < ring.length; p++) {
-                        pt = map.latLngToContainerPoint([ring[p][1], ring[p][0]]);
-                        if (!on) {
-                            ctx.moveTo(pt.x, pt.y);
-                            on = true;
-                        }
-                        else
-                            ctx.lineTo(pt.x, pt.y);
-                    }
-                }
-            }
-        });
-    }
-    ctx.stroke();
     function strokeLines(lines, color, width) {
         if (!lines || !lines.length)
             return;
@@ -977,8 +924,6 @@ function drawCityLabels() {
         return;
     var b = map.getBounds();
     var center = map.getCenter();
-    var showOther = z >= 6.5 || pickModeLabels;
-    var showRegion = z >= 4.8 || pickModeLabels;
     var ranked = [], i, c, dist;
     for (i = 0; i < list.length; i++) {
         c = list[i];
@@ -994,30 +939,37 @@ function drawCityLabels() {
             return a.tier - d.tier;
         return a.dist - d.dist;
     });
-    var cell = z >= 8 ? 0.8 : (z >= 6.5 ? 1.4 : (z >= 4.8 ? 2.2 : 4));
-    var used = {};
+    // Test in screen pixels so names stay apart on the globe and at high latitudes.
+    var viewport = map.getSize(), frame = document.getElementById("map").getBoundingClientRect();
+    var occupied = [];
+    document.querySelectorAll("#dock,#upcoming,.zoom,.map-find,#mode-filter").forEach(function (control) {
+        var r = control.getBoundingClientRect();
+        if (r.width && r.height)
+            occupied.push({ x0: r.left - frame.left, x1: r.right - frame.left, y0: r.top - frame.top, y1: r.bottom - frame.top });
+    });
+    var measure = document.createElement("canvas").getContext("2d");
+    var font = "650 12px -apple-system,BlinkMacSystemFont,sans-serif";
+    measure.font = font;
     var maxLabels = pickModeLabels ? 20 : (z >= 8 ? 12 : (z >= 6.5 ? 8 : 6));
-    var others = 0, otherMax = z >= 8 ? 8 : 6;
-    var n = 0, gk, fs, name;
+    var n = 0, name;
     for (i = 0; i < ranked.length && n < maxLabels; i++) {
         c = ranked[i].c;
-        if ((c.k || 0) >= 2) {
-            if (others >= otherMax)
-                continue;
-        }
-        gk = Math.round(c.lat / cell) + "|" + Math.round(c.lng / cell);
-        if (used[gk])
+        var pt = map.latLngToContainerPoint([+c.lat, +c.lng]);
+        if (pt.hidden)
             continue;
         name = labelText(c);
         if (!name)
             continue;
-        used[gk] = 1;
-        if ((c.k || 0) >= 2)
-            others++;
-        fs = (c.k || 0) === 0 ? 12 : ((c.k || 0) === 1 ? 11 : 10);
+        var half = measure.measureText(name).width / 2 + 5;
+        var x0 = pt.x - half, x1 = pt.x + half, y0 = pt.y - 20, y1 = pt.y + 2;
+        if (x0 < 0 || y0 < 0 || x1 > viewport.x || y1 > viewport.y)
+            continue;
+        if (occupied.some(function (r) { return x0 < r.x1 && x1 > r.x0 && y0 < r.y1 && y1 > r.y0; }))
+            continue;
+        occupied.push({ x0: x0, x1: x1, y0: y0, y1: y1 });
         map.pin([+c.lat, +c.lng], { interactive: false, keyboard: false, icon: map.htmlIcon({
                 className: "city-lbl",
-                html: '<div style="transform:translate(-50%,-115%);white-space:nowrap;font:' + ((c.k || 0) < 2 ? "650" : "520") + ' ' + fs + 'px/1.15 -apple-system,BlinkMacSystemFont,sans-serif;color:' + color + ';text-shadow:0 0 5px ' + bg + ',0 1px 2px ' + bg + ';opacity:.96;pointer-events:none">' + escLabel(name) + "</div>",
+                html: '<div style="transform:translate(-50%,-115%);white-space:nowrap;font:' + font + ';line-height:1.15;color:' + color + ';text-shadow:0 0 5px ' + bg + ',0 1px 2px ' + bg + ';opacity:.96;pointer-events:none">' + escLabel(name) + "</div>",
                 iconSize: [0, 0], iconAnchor: [0, 0]
             }) }).addTo(labelsLayer);
         n++;
@@ -1290,15 +1242,15 @@ export function render(opts) {
         var fut = isFuture(r);
         var theme = document.documentElement.getAttribute("data-theme") || "dark";
         var light = theme === "light";
-        var col = light ? "#3c4a5c" : "#e7eef6";
+        var col = light ? "#0865f5" : "#55b2ff";
         if (r.mode === "train")
-            col = light ? "#6d5848" : "#e6d3b0";
+            col = light ? "#5841da" : "#a490ff";
         else if (r.mode === "car" || r.mode === "walk" || r.mode === "bike")
-            col = light ? "#4a564e" : "#c9d4c4";
+            col = light ? "#008666" : "#38deb2";
         else if (r.mode === "ship")
-            col = light ? "#3e5560" : "#b7c9d1";
+            col = light ? "#007da1" : "#44daff";
         if (realFlight(r) || (selectedId === r.id && r.mode === "plane"))
-            col = light ? "#1d4e6f" : "#9fd4ea";
+            col = light ? "#0043c3" : "#89ddff";
         var casing = light ? "#ffffff" : "rgba(244,248,252,.9)";
         var repeats = routeCounts[routeRepeatKey(r)] || 1;
         var w = repeats > 1 ? 5.2 : 2.15;
@@ -1314,7 +1266,7 @@ export function render(opts) {
                 drawn.push(coords[i]);
             drawn.push(coords[n - 1]);
         }
-        map.line(drawn, { pane: "routePane", color: casing, weight: w + (repeats > 1 ? 2.8 : 1.5), opacity: .94, lineJoin: "round", lineCap: "round", interactive: false, smoothFactor: 0 }).addTo(layer);
+        map.line(drawn, { pane: "routePane", color: casing, weight: w + (repeats > 1 ? 3 : 2.4), opacity: .94, lineJoin: "round", lineCap: "round", interactive: false, smoothFactor: 0 }).addTo(layer);
         map.line(drawn, { pane: "routePane", color: col, weight: w, opacity: 1, dashArray: (r.mode === "plane" || fut) ? "7 6" : null, lineJoin: "round", lineCap: "round", interactive: false, smoothFactor: 0 }).addTo(layer);
         [drawn[0], drawn[drawn.length - 1]].forEach(function (p) {
             map.dot(p, { pane: "routePane", radius: 5, color: casing, fillColor: col, fillOpacity: 1, weight: 2.5 }).addTo(layer);
@@ -4214,12 +4166,12 @@ function showMapHover(lat, lng, containerPoint) {
         return;
     }
     var c = countryRecord(cid);
-    var cStyle = { color: "#78b9ff", weight: 2.2, opacity: .95, fillColor: "#5ba3ff", fillOpacity: .10, lineJoin: "round", interactive: false, smoothFactor: 0 };
+    var cStyle = { color: "#78b9ff", weight: 0, opacity: 0, fillColor: "#5ba3ff", fillOpacity: .10, lineJoin: "round", interactive: false, smoothFactor: 0 };
     if (c && hl && typeof polysOf === "function")
         polysOf(c).forEach(function (poly) { paintOn(hl, poly, cStyle, true); });
     var reg = rid ? regionRecord(rid) : null;
     if (reg && hl) {
-        var rStyle = { color: "#72c6ff", weight: 2.8, opacity: 1, fillColor: "#3189ff", fillOpacity: .43, lineJoin: "round", interactive: false, smoothFactor: 0 };
+        var rStyle = { color: "#72c6ff", weight: 0, opacity: 0, fillColor: "#3189ff", fillOpacity: .43, lineJoin: "round", interactive: false, smoothFactor: 0 };
         polysOf(reg).forEach(function (poly) { paintOn(hl, poly, rStyle, true); });
     }
     if (label) {
