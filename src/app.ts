@@ -14,8 +14,7 @@ window.__onRoads=function(){
   window.__roadsRouted=1;
   if(typeof render==="function") render();
 };
-map=createMap();
-hideBoot();
+try { map=createMap(); } finally { hideBoot(); }
 function startCatalog(){
   loadCatalog().then(function(){
     reindexStations();
@@ -588,6 +587,68 @@ UI.en["Нет предстоящих маршрутов. Откройте «Пр
 UI.zh["Нет предстоящих маршрутов. Откройте «Прошлые» или добавьте новый."]="没有即将出发的路线。打开「过去」或添加一条。";
 UI.en["В прошлых пока пусто"]="Nothing in the past yet";
 UI.zh["В прошлых пока пусто"]="过去里还是空的";
+UI.en["Укажите откуда, куда и дату"] = "Enter the origin, destination and date";
+UI.zh["Укажите откуда, куда и дату"] = "请填写出发地、目的地和日期";
+UI.en["Укажите город из списка или точку на карте."] = "Pick a city from the list or a point on the map.";
+UI.zh["Укажите город из списка или точку на карте."] = "请从列表选城市，或在地图上选点。";
+UI.en["Точка не найдена. Выберите из подсказок при вводе."] = "Place not found. Choose one of the suggestions.";
+UI.zh["Точка не найдена. Выберите из подсказок при вводе."] = "没有找到地点。请从提示中选择。";
+UI.en["Нужны аэропорты с кодом IATA из подсказок."] = "Choose airports with an IATA code from the suggestions.";
+UI.zh["Нужны аэропорты с кодом IATA из подсказок."] = "请从提示中选择带 IATA 代码的机场。";
+UI.en["Один и тот же аэропорт"] = "That is the same airport";
+UI.zh["Один и тот же аэропорт"] = "这是同一个机场";
+UI.en["Между аэропортами Москвы регулярных пассажирских рейсов нет — это трансфер, не перелёт."] = "There is no scheduled flight between Moscow airports. That is a transfer, not a flight.";
+UI.zh["Между аэропортами Москвы регулярных пассажирских рейсов нет — это трансфер, не перелёт."] = "莫斯科机场之间没有定期航班，这是换乘，不是飞行。";
+UI.en["Между аэропортами одного города пассажирских рейсов нет (трансфер)."] = "There is no passenger flight between airports of the same city (transfer).";
+UI.zh["Между аэропортами одного города пассажирских рейсов нет (трансфер)."] = "同一城市的机场之间没有客运航班（换乘）。";
+UI.en["В базе нет такого рейса. Сохранить как свой маршрут?"] = "This flight is not in the database. Save it as your own route?";
+UI.zh["В базе нет такого рейса. Сохранить как свой маршрут?"] = "数据库里没有这个航班。仍要保存为自己的路线吗？";
+UI.en["Нет пути в ЖД-сети приложения. Сохранить свой маршрут?"] = "No railway in the app network. Save your own route?";
+UI.zh["Нет пути в ЖД-сети приложения. Сохранить свой маршрут?"] = "应用的铁路网里没有这条线。仍要保存吗？";
+UI.en["Между этими пунктами нет круглогодичной автодороги (изолированный район)."] = "There is no year-round road between these places.";
+UI.zh["Между этими пунктами нет круглогодичной автодороги (изолированный район)."] = "这两地之间没有全年通车的公路。";
+UI.en["Откуда: выберите аэропорт из списка"] = "From: choose an airport from the list";
+UI.zh["Откуда: выберите аэропорт из списка"] = "出发：请从列表选择机场";
+UI.en["Куда: выберите аэропорт из списка"] = "To: choose an airport from the list";
+UI.zh["Куда: выберите аэропорт из списка"] = "到达：请从列表选择机场";
+UI.en["Откуда: выберите вокзал/станцию из списка"] = "From: choose a station from the list";
+UI.zh["Откуда: выберите вокзал/станцию из списка"] = "出发：请从列表选择车站";
+UI.en["Куда: выберите вокзал/станцию из списка"] = "To: choose a station from the list";
+UI.zh["Куда: выберите вокзал/станцию из списка"] = "到达：请从列表选择车站";
+UI.en["Откуда: выберите город из списка"] = "From: choose a city from the list";
+UI.zh["Откуда: выберите город из списка"] = "出发：请从列表选择城市";
+UI.en["Куда: выберите город из списка"] = "To: choose a city from the list";
+UI.zh["Куда: выберите город из списка"] = "到达：请从列表选择城市";
+UI.en["Удалить маршрут?"] = "Delete this route?";
+UI.zh["Удалить маршрут?"] = "删除这条路线？";
+UI.en["Обрезка слишком большая"] = "The trim is too large";
+UI.zh["Обрезка слишком большая"] = "裁剪太多了";
+UI.en["Все маршруты"] = "All routes";
+UI.zh["Все маршруты"] = "全部路线";
+UI.en["Приблизить"] = "Zoom in";
+UI.zh["Приблизить"] = "放大";
+UI.en["Отдалить"] = "Zoom out";
+UI.zh["Отдалить"] = "缩小";
+UI.en["Скрыть"] = "Hide";
+UI.zh["Скрыть"] = "隐藏";
+UI.en["Ищем реальные рейсы…"] = "Looking up real flights…";
+UI.zh["Ищем реальные рейсы…"] = "正在查找真实航班…";
+UI.en["Укажите аэропорты — затем «Рейсы на эту дату»"] = "Enter the airports, then “Flights on this date”.";
+UI.zh["Укажите аэропорты — затем «Рейсы на эту дату»"] = "填写机场，然后点「这一天的航班」。";
+UI.en["Укажите дату и нажмите «Рейсы на эту дату»"] = "Pick a date and tap “Flights on this date”.";
+UI.zh["Укажите дату и нажмите «Рейсы на эту дату»"] = "选择日期并点击「这一天的航班」。";
+UI.en["Нажмите «Рейсы на эту дату»"] = "Tap “Flights on this date”.";
+UI.zh["Нажмите «Рейсы на эту дату»"] = "点击「这一天的航班」。";
+UI.en["Поезд / номер"] = "Train / number";
+UI.zh["Поезд / номер"] = "火车 / 车次";
+UI.en["Изменить"] = "Edit";
+UI.zh["Изменить"] = "编辑";
+UI.en["Удалить"] = "Delete";
+UI.zh["Удалить"] = "删除";
+UI.en["Нажмите крестик, чтобы убрать страну или регион из посещённых."] = "Tap the cross to remove a country or region.";
+UI.zh["Нажмите крестик, чтобы убрать страну или регион из посещённых."] = "点叉号即可从已访问中移除国家或地区。";
+Object.assign(UI.en, {"Моя карта":"My map","Страны":"Countries","Маршруты":"Routes","Дневник":"Diary","Статистика":"Statistics","Профиль":"Profile","Предстоящие":"Upcoming","Аккаунт":"Account"});
+Object.assign(UI.zh, {"Моя карта":"我的地图","Страны":"国家","Маршруты":"路线","Дневник":"日记","Статистика":"统计","Профиль":"个人资料","Предстоящие":"即将出行","Аккаунт":"账号"});
 function regionLabel(name){
   var lang=currentLang();
   if(!name || lang==="ru") return name||"";
@@ -747,6 +808,7 @@ function drawCityLabels(){
 function applyTheme(pref){
   var mode=pref==="light"||pref==="dark"||pref==="system"?pref:"dark";
   try{localStorage.setItem("travelek-theme-pref", mode);}catch(e){}
+  document.querySelectorAll("[id^=set-theme-]").forEach(b=>b.setAttribute("aria-pressed",String(b.id==="set-theme-"+mode)));
   var theme=mode==="system"?(window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"):mode;
   document.documentElement.setAttribute("data-theme",theme);
   try{localStorage.setItem("travelek-theme",theme);}catch(e){}
@@ -986,7 +1048,7 @@ export function render(opts?){
   if(yf) yf.style.display=activeTab==="trips"?"none":"";
   var add2=document.getElementById("add-btn-2");
   if(add2) add2.textContent=t("Добавить поездку");
-  try{ fillAnalytics(); fillUpcoming(); }catch(e){}
+  try{ fillUpcoming(list, totalKm); fillAnalytics(); }catch(e){}
 }
 
 function routesForSection(name){
@@ -1006,161 +1068,237 @@ window.__routesForSection=routesForSection;
 
 
 
-function fillAnalytics(){
-  var cards=document.getElementById("an-cards");
-  if(!cards) return;
-  var fy=document.getElementById("an-year"), fm=document.getElementById("an-mode");
-  var yf=fy?fy.value:"", mf=fm?fm.value:"";
-  var past=(ROUTES||[]).filter(function(r){
-    if(isFuture(r)) return false;
-    if(yf && String(r.date||"").slice(0,4)!==yf) return false;
-    if(mf && r.mode!==mf) return false;
-    return true;
-  });
-  var emptyCard=document.getElementById("stats-empty");
-  function hideStatBlocks(){
-    document.querySelectorAll("#analytics .an-block").forEach(function(block){
-      if(block.id!=="an-badges-block") block.classList.add("is-off");
+function airRoutesFor(year, mode) {
+    return (ROUTES || []).filter(function (r) {
+        if (r.mode !== "plane")
+            return false;
+        if (year && String(r.date || "").slice(0, 4) !== year)
+            return false;
+        if (mode && mode !== "plane")
+            return false;
+        return true;
     });
-  }
-  function paintBadges(badges){
-    var earned={} as any;
-    (badges||[]).forEach(function(name){ earned[name]=1; });
-    var all=["Первая поездка","Первый самолёт","Первый поезд","5 стран","10 стран","20 городов","Разные годы"];
-    var bBox=document.getElementById("an-badges");
-    var block=document.getElementById("an-badges-block");
-    if(block) block.classList.remove("is-off");
-    if(bBox) bBox.innerHTML=all.map(function(name){ return '<span class="an-chip'+(earned[name]?"":" off")+'">'+t(name)+"</span>"; }).join("");
-  }
-  if(!(ROUTES||[]).length){
-    if(emptyCard) emptyCard.hidden=false;
-    cards.innerHTML="";
-    var filters0=document.getElementById("an-filters");
-    if(filters0) filters0.classList.add("is-off");
-    cards.classList.add("is-off");
-    hideStatBlocks();
-    paintBadges([]);
-    return;
-  }
-  if(emptyCard) emptyCard.hidden=true;
-  var filters=document.getElementById("an-filters");
-  if(filters) filters.classList.remove("is-off");
-  cards.classList.remove("is-off");
-  if(!past.length){
-    cards.innerHTML="";
-    cards.classList.add("is-off");
-    hideStatBlocks();
-    paintBadges([]);
-    return;
-  }
-  var years={} as any, months={} as any, modes={} as any;
-  var firstYear="", lastDate="", cities={} as any;
-  past.forEach(function(r){
-    var d=String(r.date||"").slice(0,10);
-    var y=d.slice(0,4), m=d.slice(5,7);
-    if(y){ years[y]=(years[y]||0)+1; if(!firstYear||y<firstYear) firstYear=y; }
-    if(m) months[m]=(months[m]||0)+1;
-    var md=r.mode||"other"; modes[md]=(modes[md]||0)+1;
-    if(d && (!lastDate||d>lastDate)) lastDate=d;
-    if(r.from) cities[r.from]=1;
-    if(r.to) cities[r.to]=1;
-  });
-  var trips=typeof loadTrips==="function"?loadTrips().length:0;
-  var countries=typeof visited!=="undefined"&&visited?visited.length:0;
-  var ru=typeof regionStats==="function"?regionStats():{got:0,total:0};
-  var totalKm=0;
-  past.forEach(function(r){ var g=buildGeoSync(r); if(g&&g.km) totalKm+=g.km; });
-  var modeN=Object.keys(modes).length;
-  var items=[
-    [String(trips),"поездок"],
-    [String(countries),"стран"],
-    [String(Object.keys(cities).length),"городов"],
-    [String(ru.got),"регионов РФ"],
-    [Math.round(totalKm).toLocaleString("ru-RU"),"км"],
-    [String(modeN),"видов транспорта"],
-    [firstYear||"—","первый год"],
-    [lastDate||"—","последняя"]
-  ];
-  cards.innerHTML=items.filter(function(it){ return it[0]!=="0" && it[0]!=="—"; }).map(function(it){ return '<div class="an-card"><b>'+it[0]+'</b><span>'+it[1]+'</span></div>'; }).join("");
-  cards.classList.toggle("is-off", !cards.innerHTML);
-  var yKeys=Object.keys(years).sort();
-  var yMax=yKeys.reduce(function(a,k){ return Math.max(a,years[k]); },1);
-  var yBox=document.getElementById("an-years");
-  if(yBox){
-    yBox.innerHTML=yKeys.length?yKeys.map(function(k){ var w=Math.round(100*years[k]/yMax); return '<div class="bar-row" data-year="'+k+'"><span>'+k+'</span><div class="bar"><i style="width:'+w+'%"></i></div><b>'+years[k]+'</b></div>'; }).join(""):"";
-    var yBlock=yBox.closest(".an-block"); if(yBlock) yBlock.classList.toggle("is-off", !yKeys.length);
-  }
-  var mNames=["01","02","03","04","05","06","07","08","09","10","11","12"];
-  var mMax=mNames.reduce(function(a,k){ return Math.max(a,months[k]||0); },1);
-  var mBox=document.getElementById("an-months");
-  if(mBox){
-    var monthRows=mNames.filter(function(k){ return months[k]; });
-    mBox.innerHTML=monthRows.map(function(k){ var n=months[k]; var w=mMax?Math.round(100*n/mMax):0; var name=["янв","фев","мар","апр","май","июн","июл","авг","сен","окт","ноя","дек"][+k-1]; return '<div class="bar-row"><span>'+name+'</span><div class="bar"><i style="width:'+w+'%"></i></div><b>'+n+'</b></div>'; }).join("");
-    var monthBlock=mBox.closest(".an-block"); if(monthBlock) monthBlock.classList.toggle("is-off", !monthRows.length);
-  }
-  var modeNames={plane:"Самолёт",train:"Поезд",car:"Авто",walk:"Пешком",bike:"Вело",ship:"Паром"};
-  var mKeys=Object.keys(modes);
-  var mTotal=mKeys.reduce(function(a,k){ return a+modes[k]; },0)||1;
-  var moBox=document.getElementById("an-modes");
-  if(moBox) moBox.innerHTML=mKeys.length?mKeys.map(function(k){ var n=modes[k]; var w=Math.round(100*n/mTotal); return '<div class="bar-row"><span>'+(modeNames[k]||k)+'</span><div class="bar"><i style="width:'+w+'%"></i></div><b>'+n+'</b></div>'; }).join(""):'<p class="up-empty">Нет данных</p>';
-  var cTotal=typeof COUNTRY_LIST!=="undefined"&&COUNTRY_LIST?COUNTRY_LIST.length:0;
-  var cPct=cTotal?Math.round(100*countries/cTotal):0;
-  var rPct=ru.total?Math.round(100*ru.got/ru.total):0;
-  var rc=document.getElementById("ring-countries"); if(rc) rc.style.setProperty("--p",String(cPct));
-  var rr=document.getElementById("ring-regions"); if(rr) rr.style.setProperty("--p",String(rPct));
-  var pc=document.getElementById("prog-countries"); if(pc) pc.textContent=countries+" из "+cTotal+" · "+cPct+"%";
-  var pr=document.getElementById("prog-regions"); if(pr) pr.textContent=ru.got+" из "+ru.total+" · "+rPct+"%";
-  var kmBy={} as any, longest=null, shortest=null, totalMin=0, nKm=0;
-  past.forEach(function(r){
-    var g=buildGeoSync(r); if(!g||!g.km) return;
-    var km=g.km; nKm++;
-    kmBy[r.mode||"other"]=(kmBy[r.mode||"other"]||0)+km;
-    if(!longest||km>longest.km) longest={km:km, from:r.from, to:r.to};
-    if(km>0 && (!shortest||km<shortest.km)) shortest={km:km, from:r.from, to:r.to};
-    var speed=r.mode==="plane"?750:r.mode==="train"?90:r.mode==="car"?70:60;
-    totalMin+=km/speed*60;
-  });
-  var avgKm=nKm?Math.round((Object.keys(kmBy).reduce(function(a,k){return a+kmBy[k];},0))/nKm):0;
-  var avgMin=nKm?Math.round(totalMin/nKm):0;
-  var av=document.getElementById("stats-averages");
-  if(av) av.innerHTML='<div class="stat-line"><span>Средний маршрут</span><b>'+avgKm.toLocaleString("ru-RU")+' км</b></div><div class="stat-line"><span>Оценка времени</span><b>'+avgMin+' мин</b></div>';
-  var rec=document.getElementById("stats-records");
-  if(rec) rec.innerHTML=(longest?'<div class="stat-line"><span>Самый длинный</span><b>'+Math.round(longest.km).toLocaleString("ru-RU")+' км · '+escLabel(longest.from||"")+' → '+escLabel(longest.to||"")+'</b></div>':'')+(shortest?'<div class="stat-line"><span>Самый короткий</span><b>'+Math.round(shortest.km).toLocaleString("ru-RU")+' км · '+escLabel(shortest.from||"")+' → '+escLabel(shortest.to||"")+'</b></div>':'')||'<p class="up-empty">Нет данных</p>';
-  var tr=document.getElementById("stats-transport");
-  if(tr){
-    var tk=Object.keys(kmBy);
-    var tMax=tk.reduce(function(a,k){return Math.max(a,kmBy[k]);},1);
-    tr.innerHTML=tk.length?tk.map(function(k){ var w=Math.round(100*kmBy[k]/tMax); return '<div class="bar-row"><span>'+(modeNames[k]||k)+'</span><div class="bar"><i style="width:'+w+'%"></i></div><b>'+Math.round(kmBy[k]).toLocaleString("ru-RU")+'</b></div>'; }).join(""):'<p class="up-empty">Нет данных</p>';
-  }
-  var bestY="", bestYN=0, bestM="", bestMN=0;
-  Object.keys(years).forEach(function(k){ if(years[k]>bestYN){ bestYN=years[k]; bestY=k; } });
-  Object.keys(months).forEach(function(k){ if(months[k]>bestMN){ bestMN=months[k]; bestM=k; } });
-  var tl=document.getElementById("stats-timeline");
-  if(tl) tl.innerHTML='<div class="stat-line"><span>Самый плотный год</span><b>'+(bestY||"—")+' · '+bestYN+'</b></div><div class="stat-line"><span>Самый плотный месяц</span><b>'+(bestM?["янв","фев","мар","апр","май","июн","июл","авг","сен","окт","ноя","дек"][+bestM-1]:"—")+' · '+bestMN+'</b></div>';
-  var badges=[];
-  if(past.length) badges.push("Первая поездка");
-  if(modes.plane) badges.push("Первый самолёт");
-  if(modes.train) badges.push("Первый поезд");
-  if(countries>=5) badges.push("5 стран");
-  if(countries>=10) badges.push("10 стран");
-  if(Object.keys(cities).length>=20) badges.push("20 городов");
-  if(yKeys.length>=2) badges.push("Разные годы");
-  var bBox=document.getElementById("an-badges");
-  var earned={} as any;
-  badges.forEach(function(name){ earned[name]=1; });
-  var allNames=["Первая поездка","Первый самолёт","Первый поезд","5 стран","10 стран","20 городов","Разные годы"];
-  if(bBox) bBox.innerHTML=allNames.map(function(name){ return '<span class="an-chip'+(earned[name]?"":" off")+'">'+t(name)+"</span>"; }).join("");
-  var badgeBlock=document.getElementById("an-badges-block");
-  if(badgeBlock) badgeBlock.classList.remove("is-off");
-  paintAirStats(airRoutesFor(yf, mf));
 }
-function airRoutesFor(year, mode){
-  return (ROUTES||[]).filter(function(r){
-    if(r.mode!=="plane") return false;
-    if(year && String(r.date||"").slice(0,4)!==year) return false;
-    if(mode && mode!=="plane") return false;
-    return true;
-  });
+function paintBadges(badges, modes, countries, cities) {
+    var earned = {};
+    badges.forEach(function (name) { earned[name] = 1; });
+    var all = ["Первая поездка", "Первый самолёт", "Первый поезд", "5 стран", "10 стран", "20 городов", "Разные годы"];
+    var bBox = document.getElementById("an-badges");
+    var block = document.getElementById("an-badges-block");
+    if (block)
+        block.classList.remove("is-off");
+    if (bBox)
+        bBox.innerHTML = all.map(function (name) {
+            return '<span class="an-chip' + (earned[name] ? "" : " off") + '">' + t(name) + "</span>";
+        }).join("");
+}
+function fillAnalytics() {
+    var cards = document.getElementById("an-cards");
+    if (!cards)
+        return;
+    var fy = document.getElementById("an-year"), fm = document.getElementById("an-mode");
+    var yf = fy ? fy.value : "", mf = fm ? fm.value : "";
+    var past = (ROUTES || []).filter(function (r) {
+        if (isFuture(r))
+            return false;
+        if (yf && String(r.date || "").slice(0, 4) !== yf)
+            return false;
+        if (mf && r.mode !== mf)
+            return false;
+        return true;
+    });
+    var emptyCard = document.getElementById("stats-empty");
+    if (!(ROUTES || []).length) {
+        if (emptyCard)
+            emptyCard.hidden = false;
+        cards.innerHTML = "";
+        var filters0 = document.getElementById("an-filters");
+        if (filters0)
+            filters0.classList.add("is-off");
+        cards.classList.add("is-off");
+        document.querySelectorAll("#analytics .an-block").forEach(function (block) {
+            if (block.id !== "an-badges-block")
+                block.classList.add("is-off");
+        });
+        paintBadges([], {}, 0, {});
+        return;
+    }
+    if (emptyCard)
+        emptyCard.hidden = true;
+    var filters = document.getElementById("an-filters");
+    if (filters)
+        filters.classList.remove("is-off");
+    cards.classList.remove("is-off");
+    if (!past.length) {
+        cards.innerHTML = "";
+        cards.classList.add("is-off");
+        document.querySelectorAll("#analytics .an-block").forEach(function (block) {
+            if (block.id !== "an-badges-block")
+                block.classList.add("is-off");
+        });
+        paintBadges([], {}, 0, {});
+        return;
+    }
+    var years = {}, months = {}, modes: Record<string,number> = {};
+    var firstYear = "", lastDate = "", cities = {};
+    past.forEach(function (r) {
+        var d = String(r.date || "").slice(0, 10);
+        var y = d.slice(0, 4), m = d.slice(5, 7);
+        if (y) {
+            years[y] = (years[y] || 0) + 1;
+            if (!firstYear || y < firstYear)
+                firstYear = y;
+        }
+        if (m)
+            months[m] = (months[m] || 0) + 1;
+        var md = r.mode || "other";
+        modes[md] = (modes[md] || 0) + 1;
+        if (d && (!lastDate || d > lastDate))
+            lastDate = d;
+        if (r.from)
+            cities[r.from] = 1;
+        if (r.to)
+            cities[r.to] = 1;
+    });
+    var trips = typeof loadTrips === "function" ? loadTrips().length : 0;
+    var countries = typeof visited !== "undefined" && visited ? visited.length : 0;
+    var ru = typeof regionStats === "function" ? regionStats() : { got: 0, total: 0 };
+    var totalKm = 0;
+    past.forEach(function (r) { var g = buildGeoSync(r); if (g && g.km)
+        totalKm += g.km; });
+    var modeN = Object.keys(modes).length;
+    var items = [
+        [String(trips), "поездок"],
+        [String(countries), "стран"],
+        [String(Object.keys(cities).length), "городов"],
+        [String(ru.got), "регионов РФ"],
+        [Math.round(totalKm).toLocaleString("ru-RU"), "км"],
+        [String(modeN), "видов транспорта"],
+        [firstYear || "—", "первый год"],
+        [lastDate || "—", "последняя"]
+    ];
+    cards.innerHTML = items.filter(function (it) { return it[0] !== "0" && it[0] !== "—"; }).map(function (it) { return '<div class="an-card"><b>' + it[0] + '</b><span>' + it[1] + '</span></div>'; }).join("");
+    cards.classList.toggle("is-off", !cards.innerHTML);
+    var yKeys = Object.keys(years).sort();
+    var yMax = yKeys.reduce(function (a, k) { return Math.max(a, years[k]); }, 1);
+    var yBox = document.getElementById("an-years");
+    if (yBox) {
+        yBox.innerHTML = yKeys.length ? yKeys.map(function (k) { var w = Math.round(100 * years[k] / yMax); return '<div class="bar-row" data-year="' + k + '"><span>' + k + '</span><div class="bar"><i style="width:' + w + '%"></i></div><b>' + years[k] + '</b></div>'; }).join("") : "";
+        var yBlock = yBox.closest(".an-block");
+        if (yBlock)
+            yBlock.classList.toggle("is-off", !yKeys.length);
+    }
+    var mNames = ["01", "02", "03", "04", "05", "06", "07", "08", "09", "10", "11", "12"];
+    var mMax = mNames.reduce(function (a, k) { return Math.max(a, months[k] || 0); }, 1);
+    var mBox = document.getElementById("an-months");
+    if (mBox) {
+        var monthRows = mNames.filter(function (k) { return months[k]; });
+        mBox.innerHTML = monthRows.map(function (k) { var n = months[k]; var w = mMax ? Math.round(100 * n / mMax) : 0; var name = ["янв", "фев", "мар", "апр", "май", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"][+k - 1]; return '<div class="bar-row"><span>' + name + '</span><div class="bar"><i style="width:' + w + '%"></i></div><b>' + n + '</b></div>'; }).join("");
+        var monthBlock = mBox.closest(".an-block");
+        if (monthBlock)
+            monthBlock.classList.toggle("is-off", !monthRows.length);
+    }
+    var modeNames = { plane: "Самолёт", train: "Поезд", car: "Авто", walk: "Пешком", bike: "Вело", ship: "Паром" };
+    var mKeys = Object.keys(modes);
+    var mTotal = mKeys.reduce(function (a, k) { return a + modes[k]; }, 0) || 1;
+    var moBox = document.getElementById("an-modes");
+    if (moBox) {
+        moBox.innerHTML = mKeys.length ? mKeys.map(function (k) { var n = modes[k]; var w = Math.round(100 * n / mTotal); return '<div class="bar-row"><span>' + (modeNames[k] || k) + '</span><div class="bar"><i style="width:' + w + '%"></i></div><b>' + n + '</b></div>'; }).join("") : "";
+        var modeBlock = moBox.closest(".an-block");
+        if (modeBlock)
+            modeBlock.classList.toggle("is-off", !mKeys.length);
+    }
+    var cTotal = typeof COUNTRY_LIST !== "undefined" && COUNTRY_LIST ? COUNTRY_LIST.length : 0;
+    var cPct = cTotal ? Math.round(100 * countries / cTotal) : 0;
+    var rPct = ru.total ? Math.round(100 * ru.got / ru.total) : 0;
+    var rc = document.getElementById("ring-countries");
+    if (rc)
+        rc.style.setProperty("--p", String(cPct));
+    var rr = document.getElementById("ring-regions");
+    if (rr)
+        rr.style.setProperty("--p", String(rPct));
+    var pc = document.getElementById("prog-countries");
+    if (pc)
+        pc.textContent = countries + " из " + cTotal + " · " + cPct + "%";
+    var pr = document.getElementById("prog-regions");
+    if (pr)
+        pr.textContent = ru.got + " из " + ru.total + " · " + rPct + "%";
+    var progBlock = rc && rc.closest ? rc.closest(".an-block") : null;
+    if (progBlock)
+        progBlock.classList.toggle("is-off", !countries && !ru.got);
+    var kmBy = {}, longest = null, shortest = null, totalMin = 0, nKm = 0;
+    past.forEach(function (r) {
+        var g = buildGeoSync(r);
+        if (!g || !g.km)
+            return;
+        var km = g.km;
+        nKm++;
+        kmBy[r.mode || "other"] = (kmBy[r.mode || "other"] || 0) + km;
+        if (!longest || km > longest.km)
+            longest = { km: km, from: r.from, to: r.to };
+        if (km > 0 && (!shortest || km < shortest.km))
+            shortest = { km: km, from: r.from, to: r.to };
+        var speed = r.mode === "plane" ? 750 : r.mode === "train" ? 90 : r.mode === "car" ? 70 : 60;
+        totalMin += km / speed * 60;
+    });
+    var avgKm = nKm ? Math.round((Object.keys(kmBy).reduce(function (a, k) { return a + kmBy[k]; }, 0)) / nKm) : 0;
+    var avgMin = nKm ? Math.round(totalMin / nKm) : 0;
+    var av = document.getElementById("stats-averages");
+    if (av) {
+        av.innerHTML = nKm ? '<div class="stat-line"><span>Средний маршрут</span><b>' + avgKm.toLocaleString("ru-RU") + ' км</b></div><div class="stat-line"><span>Оценка времени</span><b>' + avgMin + ' мин</b></div>' : "";
+        var avBlock = av.closest(".an-block");
+        if (avBlock)
+            avBlock.classList.toggle("is-off", !nKm);
+    }
+    var rec = document.getElementById("stats-records");
+    if (rec) {
+        rec.innerHTML = (longest ? '<div class="stat-line"><span>Самый длинный</span><b>' + Math.round(longest.km).toLocaleString("ru-RU") + ' км · ' + escLabel(longest.from || "") + ' → ' + escLabel(longest.to || "") + '</b></div>' : '') + (shortest ? '<div class="stat-line"><span>Самый короткий</span><b>' + Math.round(shortest.km).toLocaleString("ru-RU") + ' км · ' + escLabel(shortest.from || "") + ' → ' + escLabel(shortest.to || "") + '</b></div>' : '');
+        var recBlock = rec.closest(".an-block");
+        if (recBlock)
+            recBlock.classList.toggle("is-off", !longest && !shortest);
+    }
+    var tr = document.getElementById("stats-transport");
+    if (tr) {
+        var tk = Object.keys(kmBy);
+        var tMax = tk.reduce(function (a, k) { return Math.max(a, kmBy[k]); }, 1);
+        tr.innerHTML = tk.length ? tk.map(function (k) { var w = Math.round(100 * kmBy[k] / tMax); return '<div class="bar-row"><span>' + (modeNames[k] || k) + '</span><div class="bar"><i style="width:' + w + '%"></i></div><b>' + Math.round(kmBy[k]).toLocaleString("ru-RU") + '</b></div>'; }).join("") : "";
+        var trBlock = tr.closest(".an-block");
+        if (trBlock)
+            trBlock.classList.toggle("is-off", !tk.length);
+    }
+    var bestY = "", bestYN = 0, bestM = "", bestMN = 0;
+    Object.keys(years).forEach(function (k) { if (years[k] > bestYN) {
+        bestYN = years[k];
+        bestY = k;
+    } });
+    Object.keys(months).forEach(function (k) { if (months[k] > bestMN) {
+        bestMN = months[k];
+        bestM = k;
+    } });
+    var tl = document.getElementById("stats-timeline");
+    if (tl) {
+        tl.innerHTML = (bestY || bestM) ? '<div class="stat-line"><span>Самый плотный год</span><b>' + (bestY || "—") + ' · ' + bestYN + '</b></div><div class="stat-line"><span>Самый плотный месяц</span><b>' + (bestM ? ["янв", "фев", "мар", "апр", "май", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"][+bestM - 1] : "—") + ' · ' + bestMN + '</b></div>' : "";
+        var tlBlock = tl.closest(".an-block");
+        if (tlBlock)
+            tlBlock.classList.toggle("is-off", !bestY && !bestM);
+    }
+    var badges = [];
+    if (past.length)
+        badges.push("Первая поездка");
+    if (modes.plane)
+        badges.push("Первый самолёт");
+    if (modes.train)
+        badges.push("Первый поезд");
+    if (countries >= 5)
+        badges.push("5 стран");
+    if (countries >= 10)
+        badges.push("10 стран");
+    if (Object.keys(cities).length >= 20)
+        badges.push("20 городов");
+    if (yKeys.length >= 2)
+        badges.push("Разные годы");
+    paintBadges(badges, modes, countries, cities);
+    paintAirStats(airRoutesFor(yf, mf));
 }
 var AIRLINE_IATA={"aeroflot":"SU","аэрофлот":"SU","s7 airlines":"S7","s7":"S7","pobeda":"DP","победа":"DP","ural airlines":"U6","уральские авиалинии":"U6","rossiya":"FV","россия":"FV","utair":"UT","ютейр":"UT","ютэйр":"UT","nordwind":"N4","nordwind airlines":"N4","azur air":"ZF","red wings":"WZ","smartavia":"5N","yamal":"YC","azimuth":"A4","азимут":"A4","nordstar":"Y7","aurora":"HZ","аврора":"HZ","yakutia":"R3","якутия":"R3","alrosa":"6R","алроса":"6R","rusline":"7R","izhavia":"I8","ижавиа":"I8","iraero":"IO","ираеро":"IO","ираэро":"IO","severstal":"D2","royal flight":"RL","belavia":"B2","белавиа":"B2","air astana":"KC","flyarystan":"KC","qazaq air":"IQ","scat":"DV","uzbekistan airways":"HY","узбекистон хаво йуллари":"HY","somon air":"SZ","georgian airways":"A9","azerbaijan airlines":"J2","azal":"J2","flyone":"5F","fly one":"5F","air moldova":"9U","ukraine international":"PS","mau":"PS","skyup":"PQ","windrose":"7W","turkish airlines":"TK","thy":"TK","ajet":"VF","anadolujet":"VF","pegasus":"PC","sunexpress":"XQ","corendon":"XC","corendon dutch":"CD","freebird":"FH","southwind":"2S","lufthansa":"LH","lufthansa cityline":"CL","eurowings":"EW","discover airlines":"4Y","swiss":"LX","edelweiss":"WK","helvetic":"2L","austrian":"OS","brussels airlines":"SN","air dolomiti":"EN","air france":"AF","hop":"A5","klm":"KL","klm cityhopper":"WA","transavia":"HV","transavia france":"TO","british airways":"BA","virgin atlantic":"VS","jet2":"LS","tui airways":"BY","tui fly":"X3","tuifly":"X3","tui fly netherlands":"OR","condor":"DE","ryanair":"FR","ryanair uk":"RK","buzz":"RR","malta air":"AL","lauda":"LW","easyjet":"U2","easyjet europe":"EC","wizz air malta":"W4","wizz air uk":"W9","wizz air abu dhabi":"5W","wizz air":"W6","wizzair":"W6","vueling":"VY","iberia express":"I2","iberia":"IB","air europa":"UX","volotea":"V7","tap air portugal":"TP","tap portugal":"TP","finnair":"AY","sas":"SK","norwegian":"DY","norse atlantic":"N0","icelandair":"FI","air greenland":"GL","wideroe":"WF","atlantic airways":"RC","aer lingus":"EI","luxair":"LG","lot polish":"LO","lot":"LO","air baltic":"BT","airbaltic":"BT","smartlynx":"6Y","air serbia":"JU","croatia airlines":"OU","smartwings":"QS","czech airlines":"OK","aegean":"A3","sky express":"GQ","bulgaria air":"FB","tarom":"RO","ita airways":"AZ","alitalia":"AZ","neos":"NO","air nostrum":"YW","binter":"NT","plus ultra":"PU","iberojet":"E9","aeroitalia":"XZ","cyprus airways":"CY","enter air":"E4","bh air":"8H","emirates":"EK","qatar airways":"QR","etihad":"EY","etihad airways":"EY","flydubai":"FZ","air arabia":"G9","gulf air":"GF","oman air":"WY","saudia":"SV","saudi arabian":"SV","flynas":"XY","flyadeal":"F3","jazeera":"J9","royal jordanian":"RJ","middle east airlines":"ME","egyptair":"MS","royal air maroc":"AT","tunisair":"TU","air algerie":"AH","nouvelair":"BJ","el al":"LY","arkia":"IZ","israir":"6H","air china":"CA","china southern":"CZ","china eastern":"MU","hainan":"HU","hainan airlines":"HU","хайнань":"HU","sichuan":"3U","sichuan airlines":"3U","сычуань":"3U","xiamen airlines":"MF","xiamenair":"MF","shenzhen airlines":"ZH","shanghai airlines":"FM","juneyao":"HO","spring airlines":"9C","lucky air":"8L","capital airlines":"JD","cathay pacific":"CX","hong kong airlines":"HX","hk express":"UO","china airlines":"CI","eva air":"BR","starlux":"JX","korean air":"KE","asiana":"OZ","jeju air":"7C","jin air":"LJ","tway":"TW","t way":"TW","air busan":"BX","japan airlines":"JL","jal":"JL","all nippon":"NH","ana":"NH","peach":"MM","skymark":"BC","jetstar japan":"GK","spring japan":"IJ","singapore airlines":"SQ","scoot":"TR","malaysia airlines":"MH","airasia x":"D7","airasia":"AK","air asia":"AK","thai airasia x":"XJ","thai airasia":"FD","thai air asia":"FD","thai lion":"SL","thai airways":"TG","thai smile":"WE","bangkok airways":"PG","nok air":"DD","vietnam airlines":"VN","vietjet":"VJ","bamboo airways":"QH","garuda":"GA","lion air":"JT","batik air":"ID","citilink":"QG","philippine airlines":"PR","cebu pacific":"5J","royal brunei":"BI","srilankan":"UL","air india express":"IX","air india":"AI","indigo":"6E","spicejet":"SG","vistara":"UK","akasa":"QP","pakistan international":"PK","pia":"PK","biman":"BG","nepal airlines":"RA","drukair":"KB","qantas":"QF","jetstar":"JQ","virgin australia":"VA","air new zealand":"NZ","fiji airways":"FJ","american airlines":"AA","delta air lines":"DL","delta":"DL","united airlines":"UA","united":"UA","jetblue":"B6","southwest":"WN","alaska airlines":"AS","spirit":"NK","frontier":"F9","hawaiian":"HA","allegiant":"G4","air canada":"AC","westjet":"WS","porter":"PD","air transat":"TS","aeromexico":"AM","volaris":"Y4","viva aerobus":"VB","avianca":"AV","latam":"LA","sky airline":"H2","jetsmart":"JA","copa":"CM","aerolineas argentinas":"AR","gol":"G3","azul":"AD","ethiopian":"ET","kenya airways":"KQ","south african":"SA","flysafair":"FA","rwandair":"WB","air mauritius":"MK","corsair":"SS","air caraibes":"TX","air austral":"UU"};
 function airlineCode(name, flight, saved){
@@ -1278,7 +1416,10 @@ function paintAirStats(past){
     var timeBlock=air.closest(".an-block"); if(timeBlock) timeBlock.classList.toggle("is-off", !counted);
   }
 }
-function fillUpcoming(){
+function fillUpcoming(shown, km){
+  document.getElementById("glass-count").textContent=String(visited?.length||0);
+  document.getElementById("glass-routes").textContent=String(shown.length);
+  document.getElementById("glass-km").textContent=Math.round(km).toLocaleString("ru-RU");
   var box=document.getElementById("up-body");
   var count=document.getElementById("up-count");
   if(!box) return;
@@ -1295,13 +1436,13 @@ function fillUpcoming(){
     var d=r.date||"";
     var days="";
     if(d){ var diff=Math.ceil((new Date(d).getTime()-Date.now())/86400000); if(diff>=0) days=" · через "+diff+" дн."; }
-    return '<div class="up-item" data-trip="'+tp.id+'"><b>'+(tp.title||r.from+" → "+r.to)+'</b><span>'+(d||"")+(r.mode?" · "+r.mode:"")+days+'</span></div>';
+    return '<div class="up-item" data-trip="'+tp.id+'"><b>'+escLabel(tp.title||r.from+" → "+r.to)+'</b><span>'+(d||"")+(r.mode?" · "+r.mode:"")+days+'</span></div>';
   }).join("");
 }
 
 /* init */
-var savedPref="dark";
-try{savedPref=localStorage.getItem("travelek-theme-pref")||localStorage.getItem("travelek-theme")||"dark";}catch(e){}
+var savedPref="system";
+try{savedPref=localStorage.getItem("travelek-theme-pref")||localStorage.getItem("travelek-theme")||"system";}catch(e){}
 applyTheme(savedPref);
 if(window.matchMedia){
   matchMedia("(prefers-color-scheme: light)").addEventListener("change", function(){
@@ -1751,6 +1892,25 @@ function syncWpPanel(){
   }).join("<br/>");
 }
 fMode.onchange=updateLabels;
+(function () {
+    var bar = document.getElementById("f-mode-ui");
+    if (!bar)
+        return;
+    function sync() {
+        var buttons = bar.querySelectorAll("button"), i;
+        for (i = 0; i < buttons.length; i++)
+            buttons[i].classList.toggle("on", buttons[i].getAttribute("data-v") === fMode.value);
+    }
+    bar.addEventListener("click", function (e) {
+        var b = e.target.closest && e.target.closest("button");
+        if (!b || !bar.contains(b))
+            return;
+        fMode.value = b.getAttribute("data-v");
+        sync();
+        updateLabels();
+    });
+    sync();
+})();
 document.getElementById("f-car-path").onchange=syncWpPanel;
 
 
@@ -1862,6 +2022,13 @@ function openForm(){ updateLabels(); }
 function closeForm(){ modal.classList.remove("on"); }
 var addTop=document.getElementById("add-btn"); if(addTop) addTop.onclick=function(){ openTripWindow(); };
 document.getElementById("add-btn-2").onclick=function(){ openTripWindow(); };
+document.getElementById("glass-add").onclick=()=>openTripWindow();
+document.getElementById("glass-countries").onclick=()=>document.getElementById("countries-open").click();
+const filtersToggle=document.getElementById("filters-toggle");
+filtersToggle.onclick=()=>{
+  const visible=document.getElementById("sheet").classList.toggle("show-filters");
+  filtersToggle.setAttribute("aria-expanded",String(visible));
+};
 var fab=document.getElementById("fab"); if(fab) fab.onclick=function(){ openTripWindow(); };
 var undoBtn=document.getElementById("undo-btn"); if(undoBtn) undoBtn.onclick=undoDelete;
 var anYear=document.getElementById("an-year"), anMode=document.getElementById("an-mode"), anReset=document.getElementById("an-reset");
@@ -1898,7 +2065,7 @@ if(yearsBox) yearsBox.addEventListener("click", function(e){
 var up=document.getElementById("upcoming");
 if(up){
   var head=up.querySelector(".up-head");
-  if(head) head.addEventListener("click", function(){ up.classList.toggle("collapsed"); });
+  if(head) head.addEventListener("click", function(){ head.setAttribute("aria-expanded",String(!up.classList.toggle("collapsed"))); });
   up.addEventListener("click", function(e){
     var item=e.target.closest(".up-item");
     if(item && item.getAttribute("data-trip")) openTripWindow({tripId:item.getAttribute("data-trip")});
@@ -2116,18 +2283,26 @@ function buildRouteFromForm(){
   }
   return trip;
 }
-function commitRoute(trip){
-  if(!trip) return null;
-  var extra=loadExtra().filter(function(x){ return x.id!==trip.id; });
-  var i;
-  if(editingId){
-    var isBuiltin=false;
-    for(i=0;i<BUILTIN.length;i++) if(BUILTIN[i].id===editingId) isBuiltin=true;
-    if(isBuiltin && deleted.indexOf(editingId)<0){ deleted.push(editingId); saveDeleted(deleted); }
-  }
-  extra.push(trip); saveExtra(extra);
-  setRoutes(assembleRoutes());
-  return trip.id;
+function commitRoute(trip) {
+    if (!trip)
+        return null;
+    var extra = loadExtra().filter(function (x) { return x.id !== trip.id; });
+    var i;
+    if (editingId || trip.id) {
+        var stamp = editingId || trip.id;
+        var isBuiltin = false;
+        for (i = 0; i < BUILTIN.length; i++)
+            if (BUILTIN[i].id === stamp)
+                isBuiltin = true;
+        if (isBuiltin && deleted.indexOf(stamp) < 0) {
+            deleted.push(stamp);
+            saveDeleted(deleted);
+        }
+    }
+    extra.push(trip);
+    saveExtra(extra);
+    setRoutes(assembleRoutes());
+    return trip.id;
 }
 function saveCurrentForm(){
   var trip=buildRouteFromForm();
@@ -2411,6 +2586,27 @@ var trackStop=document.getElementById("track-stop");
 if(trackStop) trackStop.onclick=function(){ stopTracking(true); };
 
 
+window.__reportClient = function (where, message) {
+    var text = String(message || "").replace(/\s+/g, " ").trim().slice(0, 180);
+    if (!text || /favicon|client-log/i.test(text))
+        return;
+    var body = JSON.stringify({ where: String(where || "browser").slice(0, 24), message: text });
+    try {
+        if (navigator.sendBeacon && navigator.sendBeacon("/api/client-log", new Blob([body], { type: "application/json" })))
+            return;
+    }
+    catch (e) { }
+    fetch("/api/client-log", { method: "POST", headers: { "content-type": "application/json" }, body: body, keepalive: true }).catch(function () { });
+};
+window.addEventListener("error", function (ev) {
+    if (window.__reportClient)
+        window.__reportClient("window", ev && ev.message);
+});
+window.addEventListener("unhandledrejection", function (ev) {
+    var reason = ev && ev.reason;
+    if (window.__reportClient)
+        window.__reportClient("promise", reason && reason.message ? reason.message : reason);
+});
 if(typeof ensureFlightPairs==="function") ensureFlightPairs();
 loadMapPrefs();
 setSheet("mid");
@@ -3228,129 +3424,172 @@ function pctOf(got, total){
   if(!total) return "0%";
   return Math.round(100*got/total)+"%";
 }
-function renderCountryUi(){
-  if(typeof visited==="undefined" || !visited) return;
-  var count=document.getElementById("countries-count");
-  var st=regionStats();
-  var cst=chinaStats();
-  if(count) count.textContent=String(activeTab==="future"?futurePlaces().countries.length:visited.length);
-  var countryTotal=COUNTRY_LIST?COUNTRY_LIST.length:0;
-  var countryPct=pctOf(visited.length, countryTotal);
-  var pctSub=ofCount(visited.length, countryTotal, t("стран"));
-  var pctHtml="<b>"+countryPct+"</b><span>"+pctSub+"</span>";
-  var pctEl=document.getElementById("countries-pct");
-  if(pctEl) pctEl.innerHTML=pctHtml;
-  var topPct=document.getElementById("top-pct");
-  if(topPct) topPct.innerHTML="<b>"+countryPct+"</b><span>"+pctSub+"</span>";
-  var cp=document.getElementById("countries-progress");
-  if(cp) cp.textContent=countryPct+" · "+pctSub;
-  var rp=document.getElementById("region-progress");
-  var line=document.getElementById("visit-line");
-  var stats=document.getElementById("visit-stats");
-  var title=document.getElementById("countries-title");
-  var hint=document.getElementById("countries-hint");
-  var back=document.getElementById("regions-back");
-  var qEl=document.getElementById("country-q");
-  var picked=document.getElementById("country-picked");
-  var list=document.getElementById("country-list");
-  var regions=document.getElementById("region-list");
-  var fromBtn=document.getElementById("countries-from-routes");
-  var scopeList=regionScope?regionsFor(regionScope):null;
-  var scopeStats=regionScope?regionStatsFor(regionScope):st;
-  if(back) back.hidden=!regionScope;
-  if(title){
-    var scopeCountry=regionScope?countryRecord(regionScope):null;
-    title.textContent=regionScope?(scopeCountry?countryLabel(scopeCountry):regionScope):t("Посещённые страны");
-  }
-  if(regionScope){
-    var scopeNoun=t("регионов");
-    var scopeLine=ofCount(scopeStats.got, scopeStats.total, scopeNoun);
-    if(hint) hint.textContent=scopeLine+" · "+t("Можно найти по городу.");
-    if(stats){ stats.hidden=false; stats.innerHTML="<b>"+pctOf(scopeStats.got, scopeStats.total)+"</b><span>"+scopeLine+"</span>"; }
-    if(rp) rp.textContent=scopeLine;
-    if(line) line.textContent=pctOf(scopeStats.got, scopeStats.total)+" · "+scopeLine;
-  } else {
-    if(hint) hint.textContent=t("Нажмите ×, чтобы убрать страну или регион из посещённых.");
-    if(stats){ stats.hidden=false; stats.innerHTML=pctHtml; }
-    if(rp) rp.textContent="";
-    if(line) line.textContent=countryPct+" · "+pctSub;
-  }
-  if(qEl && document.activeElement!==qEl) qEl.placeholder=regionScope?t("Регион или город…"):t("Найти страну…");
-  else if(qEl && !qEl.value) qEl.placeholder=regionScope?t("Регион или город…"):t("Найти страну…");
-  if(picked) picked.style.display=regionScope?"none":"";
-  if(list) list.style.display=regionScope?"none":"";
-  if(regions) regions.style.display=regionScope?"block":"none";
-  if(fromBtn) fromBtn.style.display=regionScope?"none":"";
-  if(!COUNTRY_LIST) return;
-  var openLabel=document.querySelector("#countries-open span");
-  var sec=document.body.getAttribute("data-section");
-  if(openLabel) openLabel.textContent=(sec!=="stats" && activeTab==="future")?t("Страны, ожидающие вас"):t("Посещённые страны");
-  var countriesPanel=document.getElementById("countries-panel");
-  if(!countriesPanel || !countriesPanel.classList.contains("on")) return;
-  if(activeTab==="future"){
-    if(title) title.textContent=t("Страны, ожидающие вас");
-    if(hint) hint.textContent=t("Страны и регионы из будущих маршрутов.");
-    if(picked) picked.style.display="none";
-    if(regions) regions.style.display="none";
-    if(list){
-      var fp=futurePlaces();
-      var block=countriesBlock(fp.countries, fp.regions, true);
-      list.style.display="block";
-      list.innerHTML=block.html || '<p class="hint">'+t("Пока пусто")+'</p>';
+function renderCountryUi() {
+    if (typeof visited === "undefined" || !visited)
+        return;
+    var count = document.getElementById("countries-count");
+    var st = regionStats();
+    var cst = chinaStats();
+    if (count)
+        count.textContent = String(activeTab === "future" ? futurePlaces().countries.length : visited.length);
+    var countryTotal = COUNTRY_LIST ? COUNTRY_LIST.length : 0;
+    var countryPct = pctOf(visited.length, countryTotal);
+    var pctSub = ofCount(visited.length, countryTotal, t("стран"));
+    var pctHtml = "<b>" + countryPct + "</b><span>" + pctSub + "</span>";
+    var pctEl = document.getElementById("countries-pct");
+    if (pctEl)
+        pctEl.innerHTML = pctHtml;
+    var topPct = document.getElementById("top-pct");
+    if (topPct)
+        topPct.innerHTML = "<b>" + countryPct + "</b><span>" + pctSub + "</span>";
+    var cp = document.getElementById("countries-progress");
+    if (cp)
+        cp.textContent = countryPct + " · " + pctSub;
+    var rp = document.getElementById("region-progress");
+    var line = document.getElementById("visit-line");
+    var stats = document.getElementById("visit-stats");
+    var title = document.getElementById("countries-title");
+    var hint = document.getElementById("countries-hint");
+    var back = document.getElementById("regions-back");
+    var qEl = document.getElementById("country-q");
+    var picked = document.getElementById("country-picked");
+    var list = document.getElementById("country-list");
+    var regions = document.getElementById("region-list");
+    var fromBtn = document.getElementById("countries-from-routes");
+    var scopeList = regionScope ? regionsFor(regionScope) : null;
+    var scopeStats = regionScope ? regionStatsFor(regionScope) : st;
+    if (back)
+        back.hidden = !regionScope;
+    if (title) {
+        var scopeCountry = regionScope ? countryRecord(regionScope) : null;
+        title.textContent = regionScope ? (scopeCountry ? countryLabel(scopeCountry) : regionScope) : t("Посещённые страны");
     }
-    return;
-  }
-  var q=(qEl&&qEl.value||"").trim().toLowerCase();
-  if(regionScope && regions && scopeList){
-    var rowsR=scopeList.filter(function(r){ return regionMatches(r, q)!==null; });
-    rowsR.sort(function(a,b){
-      var as=visitedRegions.indexOf(a.id)>=0?0:1, bs=visitedRegions.indexOf(b.id)>=0?0:1;
-      if(as!==bs) return as-bs;
-      return regionLabel(a.n).localeCompare(regionLabel(b.n), currentLang()==="zh"?"zh":currentLang());
+    if (regionScope) {
+        var scopeNoun = t("регионов");
+        var scopeLine = ofCount(scopeStats.got, scopeStats.total, scopeNoun);
+        if (hint)
+            hint.textContent = scopeLine + " · " + t("Можно найти по городу.");
+        if (stats) {
+            stats.hidden = false;
+            stats.innerHTML = "<b>" + pctOf(scopeStats.got, scopeStats.total) + "</b><span>" + scopeLine + "</span>";
+        }
+        if (rp)
+            rp.textContent = scopeLine;
+        if (line)
+            line.textContent = pctOf(scopeStats.got, scopeStats.total) + " · " + scopeLine;
+    }
+    else {
+        if (hint)
+            hint.textContent = t("Нажмите крестик, чтобы убрать страну или регион из посещённых.");
+        if (stats) {
+            stats.hidden = false;
+            stats.innerHTML = pctHtml;
+        }
+        if (rp)
+            rp.textContent = "";
+        if (line)
+            line.textContent = countryPct + " · " + pctSub;
+    }
+    if (qEl && document.activeElement !== qEl)
+        qEl.placeholder = regionScope ? t("Регион или город…") : t("Найти страну…");
+    else if (qEl && !qEl.value)
+        qEl.placeholder = regionScope ? t("Регион или город…") : t("Найти страну…");
+    if (picked)
+        picked.style.display = regionScope ? "none" : "";
+    if (list)
+        list.style.display = regionScope ? "none" : "";
+    if (regions)
+        regions.style.display = regionScope ? "block" : "none";
+    if (fromBtn)
+        fromBtn.style.display = regionScope ? "none" : "";
+    if (!COUNTRY_LIST)
+        return;
+    var openLabel = document.querySelector("#countries-open span");
+    var sec = document.body.getAttribute("data-section");
+    if (openLabel)
+        openLabel.textContent = (sec !== "stats" && activeTab === "future") ? t("Страны, ожидающие вас") : t("Посещённые страны");
+    var countriesPanel = document.getElementById("countries-panel");
+    if (!countriesPanel || !countriesPanel.classList.contains("on"))
+        return;
+    if (activeTab === "future") {
+        if (title)
+            title.textContent = t("Страны, ожидающие вас");
+        if (hint)
+            hint.textContent = t("Страны и регионы из будущих маршрутов.");
+        if (picked)
+            picked.style.display = "none";
+        if (regions)
+            regions.style.display = "none";
+        if (list) {
+            var fp = futurePlaces();
+            var block = countriesBlock(fp.countries, fp.regions, true);
+            list.style.display = "block";
+            list.innerHTML = block.html || '<p class="hint">' + t("Пока пусто") + '</p>';
+        }
+        return;
+    }
+    var q = (qEl && qEl.value || "").trim().toLowerCase();
+    if (regionScope && regions && scopeList) {
+        var rowsR = scopeList.filter(function (r) { return regionMatches(r, q) !== null; });
+        rowsR.sort(function (a, b) {
+            var as = visitedRegions.indexOf(a.id) >= 0 ? 0 : 1, bs = visitedRegions.indexOf(b.id) >= 0 ? 0 : 1;
+            if (as !== bs)
+                return as - bs;
+            return regionLabel(a.n).localeCompare(regionLabel(b.n), currentLang() === "zh" ? "zh" : currentLang());
+        });
+        regions.innerHTML = rowsR.map(function (r) {
+            var on = visitedRegions.indexOf(r.id) >= 0;
+            var city = q ? regionMatches(r, q) : "";
+            var sub = city ? '<small style="display:block;color:var(--muted);font-weight:500">' + city + '</small>' : "";
+            return '<button type="button" class="' + (on ? "on" : "") + '" data-reg="' + r.id + '"><span>' + regionLabel(r.n) + sub + '</span><span' + (on ? ' data-drop-reg="' + r.id + '"' : "") + '>' + (on ? icoX() : "") + '</span></button>';
+        }).join("") || '<p class="hint">' + t("Ничего не найдено") + '</p>';
+        return;
+    }
+    if (!picked || !list)
+        return;
+    var shown = {};
+    visited.forEach(function (id) { shown[id] = 1; });
+    (visitedRegions || []).forEach(function (id) { var c = countryOfRid(id); if (c)
+        shown[c] = 1; });
+    var by = {};
+    COUNTRY_LIST.forEach(function (c) { by[c.i] = countryLabel(c); });
+    var chipIds = visited.filter(function (id) { return shown[id]; });
+    COUNTRY_LIST.forEach(function (c) { if (shown[c.i] && chipIds.indexOf(c.i) < 0)
+        chipIds.push(c.i); });
+    picked.innerHTML = chipIds.map(function (id) {
+        return '<button type="button" data-drop="' + id + '">' + (by[id] || id) + " " + icoX() + "</button>";
+    }).join("");
+    var rows = COUNTRY_LIST.filter(function (c) {
+        if (!q)
+            return true;
+        return (c.n || "").toLowerCase().indexOf(q) >= 0 || countryLabel(c).toLowerCase().indexOf(q) >= 0 || c.i.toLowerCase().indexOf(q) >= 0;
     });
-    regions.innerHTML=rowsR.map(function(r){
-      var on=visitedRegions.indexOf(r.id)>=0;
-      var city=q?regionMatches(r, q):"";
-      var sub=city?'<small style="display:block;color:var(--muted);font-weight:500">'+city+'</small>':"";
-      return '<button type="button" class="'+(on?"on":"")+'" data-reg="'+r.id+'"><span>'+regionLabel(r.n)+sub+'</span><span'+(on?' data-drop-reg="'+r.id+'"':"")+'>'+(on?"×":"")+'</span></button>';
-    }).join("") || '<p class="hint">'+t("Ничего не найдено")+'</p>';
-    return;
-  }
-  if(!picked||!list) return;
-  var shown= {} as any;
-  visited.forEach(function(id){ shown[id]=1; });
-  (visitedRegions||[]).forEach(function(id){ var c=countryOfRid(id); if(c) shown[c]=1; });
-  var by= {} as any;
-  COUNTRY_LIST.forEach(function(c){ by[c.i]=countryLabel(c); });
-  var chipIds=visited.filter(function(id){ return shown[id]; });
-  COUNTRY_LIST.forEach(function(c){ if(shown[c.i] && chipIds.indexOf(c.i)<0) chipIds.push(c.i); });
-  picked.innerHTML=chipIds.map(function(id){
-    return '<button type="button" data-drop="'+id+'">'+(by[id]||id)+' ×</button>';
-  }).join("");
-  var rows=COUNTRY_LIST.filter(function(c){
-    if(!q) return true;
-    return (c.n||"").toLowerCase().indexOf(q)>=0 || countryLabel(c).toLowerCase().indexOf(q)>=0 || c.i.toLowerCase().indexOf(q)>=0;
-  });
-  rows.sort(function(a,b){
-    var as=shown[a.i]?0:1, bs=shown[b.i]?0:1;
-    if(as!==bs) return as-bs;
-    if(a.i==="RU") return -1;
-    if(b.i==="RU") return 1;
-    if(a.i==="CN") return -1;
-    if(b.i==="CN") return 1;
-    return countryLabel(a).localeCompare(countryLabel(b), currentLang()==="zh"?"zh":currentLang());
-  });
-  if(q) rows=rows.slice(0,80);
-  list.innerHTML=rows.map(function(c){
-    var on=!!shown[c.i];
-    var regs=regionsFor(c.i);
-    if(regs && regs.length){
-      var rs=regionStatsFor(c.i);
-      var side=(on?"× · ":"")+pctOf(rs.got, rs.total)+" · "+ofCount(rs.got, rs.total, t("регионов"));
-      return '<button type="button" class="'+(on?"on":"")+'" data-open="'+c.i+'"><span>'+countryLabel(c)+'</span><span'+(on?' data-off="'+c.i+'"':"")+'>'+side+'</span></button>';
-    }
-    return '<button type="button" class="'+(on?"on":"")+'" data-iso="'+c.i+'"><span>'+countryLabel(c)+'</span><span'+(on?' data-off="'+c.i+'"':"")+'>'+(on?"×":"")+'</span></button>';
-  }).join("") || '<p class="hint">'+t("Ничего не найдено")+'</p>';
+    rows.sort(function (a, b) {
+        var as = shown[a.i] ? 0 : 1, bs = shown[b.i] ? 0 : 1;
+        if (as !== bs)
+            return as - bs;
+        if (a.i === "RU")
+            return -1;
+        if (b.i === "RU")
+            return 1;
+        if (a.i === "CN")
+            return -1;
+        if (b.i === "CN")
+            return 1;
+        return countryLabel(a).localeCompare(countryLabel(b), currentLang() === "zh" ? "zh" : currentLang());
+    });
+    if (q)
+        rows = rows.slice(0, 80);
+    list.innerHTML = rows.map(function (c) {
+        var on = !!shown[c.i];
+        var regs = regionsFor(c.i);
+        if (regs && regs.length) {
+            var rs = regionStatsFor(c.i);
+            var side = (on ? icoX() + " · " : "") + pctOf(rs.got, rs.total) + " · " + ofCount(rs.got, rs.total, t("регионов"));
+            return '<button type="button" class="' + (on ? "on" : "") + '" data-open="' + c.i + '"><span>' + countryLabel(c) + '</span><span' + (on ? ' data-off="' + c.i + '"' : "") + '>' + side + '</span></button>';
+        }
+        return '<button type="button" class="' + (on ? "on" : "") + '" data-iso="' + c.i + '"><span>' + countryLabel(c) + '</span><span' + (on ? ' data-off="' + c.i + '"' : "") + '>' + (on ? icoX() : "") + '</span></button>';
+    }).join("") || '<p class="hint">' + t("Ничего не найдено") + '</p>';
 }
 function refreshVisitUi(){
   syncVisited();
@@ -3931,6 +4170,15 @@ function realFlight(r){
   if(!no || no==="Flight") return false;
   return !!(r.airline || r.aircraft || r.airMin);
 }
+function icoX() {
+    return '<svg class="ico" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg>';
+}
+function icoCheck() {
+    return '<svg class="ico" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M5 12.5 9.2 17 19 7" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+}
+function icoEdit() {
+    return '<svg class="ico" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 16.5V20h3.5L18.8 8.7l-3.5-3.5L4 16.5z" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/></svg>';
+}
 function modeMark(mode){
   var d=mode==="train"
     ? "M8 3h8a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3zm-1 3v4h10V6a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1zm3 12 2 3h-4l2-3zm4 0 2 3h-4l2-3z"
@@ -3941,10 +4189,10 @@ function modeMark(mode){
   return '<svg class="mode-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="'+d+'"/></svg>';
 }
 function cmpDate(a, b){ return ((a&&a.date||"")+" "+(a&&a.time||"")).localeCompare((b&&b.date||"")+" "+(b&&b.time||"")); }
-function routeText(r){
-  return '<div class="route-line'+(realFlight(r)?" real":"")+'" data-route-edit="'+r.id+'">'+
-    '<button type="button" class="route-x" data-route-del="'+r.id+'" title="'+t("Удалить")+'">×</button>'+
-    modeMark(r.mode)+'<span>'+escLabel(shownPlace(r.from||"")+" → "+shownPlace(r.to||""))+(r.date?" · "+escLabel(r.date):"")+'</span></div>';
+function routeText(r) {
+    return '<div class="route-line' + (realFlight(r) ? " real" : "") + '" data-route-edit="' + r.id + '">' +
+        '<button type="button" class="route-x icon-btn" data-route-del="' + r.id + '" data-i18n-title="Удалить" aria-label="' + t("Удалить") + '" title="' + t("Удалить") + '"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></button>' +
+        modeMark(r.mode) + '<span>' + escLabel(shownPlace(r.from || "") + " → " + shownPlace(r.to || "")) + (r.date ? " · " + escLabel(r.date) : "") + '</span></div>';
 }
 var undoTimer=null, undoId=null;
 function showUndo(id){
@@ -3985,29 +4233,29 @@ function deleteRoute(id){
   if(typeof layer!=="undefined" && layer && layer.clearLayers) layer.clearLayers();
   render();
 }
-function routeCardHtml(r){
-  var fut=isFuture(r), g=buildGeoSync(r), km=g?Math.round(g.km):0;
-  var bc=r.mode==="plane"?"pl":(r.mode==="car"?"car":(r.mode==="walk"?"wk":(r.mode==="bike"?"bk":(r.mode==="ship"?"sh":"tr"))));
-  var fromL=g&&g.a?shortPlaceLabel(r.from, g.a.lat, g.a.lng):shortPlaceLabel(r.from);
-  var toL=g&&g.b?shortPlaceLabel(r.to, g.b.lat, g.b.lng):shortPlaceLabel(r.to);
-  var dur=formatTripDuration(r, km);
-  var kmNote=g&&g.railMiss?(" · "+t("нет железной дороги")):(g&&g.roadMiss?(" · "+t("нет автодороги")):(km?" · "+km.toLocaleString(currentLang()==="en"?"en":"ru-RU")+" "+t("км"):""));
-  var air="";
-  if(r.mode==="plane"){
-    var code=airlineCode(r.airline, r.flight, r.airlineIata);
-    var logo=code?'<img class="card-logo" alt="" src="https://pics.avs.io/al_square/64/64/'+code+'.png">':"";
-    var title=airlineTitle(r.airline, r.flight, r.airlineIata);
-    var model=String(r.aircraft||"").trim();
-    var text=[title, model].filter(Boolean).join(" · ")||"Нет данных рейса";
-    air='<div class="card-air">'+logo+planeSvg(planeKind(model))+"<b>"+escLabel(text)+"</b></div>";
-  }
-  return '<div class="row '+(selectedId===r.id?"on ":"")+(fut?"future ":"")+(realFlight(r)?"real":"")+'" data-id="'+r.id+'">'+
-    '<button type="button" class="edit" data-edit="'+r.id+'" title="'+t("Изменить")+'">✎</button>'+
-    '<button type="button" class="del" data-del="'+r.id+'" title="'+t("Удалить")+'">×</button>'+
-    '<div class="title">'+modeMark(r.mode)+'<span>'+fromL+" → "+toL+"</span></div>"+
-    '<div class="meta"><span class="badge '+bc+'">'+(r.flight||r.mode)+"</span>"+
-    (fut?'<span class="badge fut">'+t("скоро")+'</span>':"")+" "+(r.date||"")+
-    (r.time?" · "+r.time:"")+kmNote+(dur?" · "+dur:"")+"</div>"+air+"</div>";
+function routeCardHtml(r) {
+    var fut = isFuture(r), g = buildGeoSync(r), km = g ? Math.round(g.km) : 0;
+    var bc = r.mode === "plane" ? "pl" : (r.mode === "car" ? "car" : (r.mode === "walk" ? "wk" : (r.mode === "bike" ? "bk" : (r.mode === "ship" ? "sh" : "tr"))));
+    var fromL = g && g.a ? shortPlaceLabel(r.from, g.a.lat, g.a.lng) : shortPlaceLabel(r.from);
+    var toL = g && g.b ? shortPlaceLabel(r.to, g.b.lat, g.b.lng) : shortPlaceLabel(r.to);
+    var dur = formatTripDuration(r, km);
+    var kmNote = g && g.railMiss ? (" · " + t("нет железной дороги")) : (g && g.roadMiss ? (" · " + t("нет автодороги")) : (km ? " · " + km.toLocaleString(currentLang() === "en" ? "en" : "ru-RU") + " " + t("км") : ""));
+    var air = "";
+    if (r.mode === "plane") {
+        var code = airlineCode(r.airline, r.flight, r.airlineIata);
+        var logo = code ? '<img class="card-logo" alt="" src="https://pics.avs.io/al_square/64/64/' + code + '.png">' : "";
+        var title = airlineTitle(r.airline, r.flight, r.airlineIata);
+        var model = String(r.aircraft || "").trim();
+        var text = [title, model].filter(Boolean).join(" · ") || "Нет данных рейса";
+        air = '<div class="card-air">' + logo + planeSvg(planeKind(model)) + "<b>" + escLabel(text) + "</b></div>";
+    }
+    return '<div class="row ' + (selectedId === r.id ? "on " : "") + (fut ? "future " : "") + (realFlight(r) ? "real" : "") + '" data-id="' + r.id + '">' +
+        '<button type="button" class="edit icon-btn" data-edit="' + r.id + '" data-i18n-title="Изменить" aria-label="' + t("Изменить") + '" title="' + t("Изменить") + '">' + icoEdit() + '</button>' +
+        '<button type="button" class="del icon-btn" data-del="' + r.id + '" data-i18n-title="Удалить" aria-label="' + t("Удалить") + '" title="' + t("Удалить") + '">' + icoX() + '</button>' +
+        '<div class="title">' + modeMark(r.mode) + '<span>' + fromL + " → " + toL + "</span></div>" +
+        '<div class="meta"><span class="badge ' + bc + '">' + (r.flight || r.mode) + "</span>" +
+        (fut ? '<span class="badge fut">' + t("скоро") + '</span>' : "") + " " + (r.date || "") +
+        (r.time ? " · " + r.time : "") + kmNote + (dur ? " · " + dur : "") + "</div>" + air + "</div>";
 }
 function tripYear(tp, tab){
   var routes=tripRoutesFor(tp, tab), y="", i, d;
@@ -4042,6 +4290,7 @@ function paintSheetList(el, list){
   var yf=typeof yearFilter!=="undefined"?yearFilter:"all";
   var trips=loadTrips().filter(function(tp){
     if(tab!=="trips" && !tripInTab(tp, tab)) return false;
+    if((q || mf || modeFilter!=="all") && !list.some(r=>(tp.routes||[]).includes(r.id)) && !(q && !mf && modeFilter==="all" && String(tp.title||"").toLowerCase().includes(q))) return false;
     if(yf && yf!=="all" && tripYear(tp, tab)!==yf) return false;
     return true;
   });
@@ -4110,6 +4359,20 @@ function paintSheetList(el, list){
       }catch(e){}
     });
   });
+    el.querySelectorAll(".edit[data-edit]").forEach(function (btn) {
+        btn.onclick = function (ev) {
+            ev.stopPropagation();
+            ev.preventDefault();
+            openEdit(btn.getAttribute("data-edit"));
+        };
+    });
+    el.querySelectorAll(".row .del[data-del]").forEach(function (btn) {
+        btn.onclick = function (ev) {
+            ev.stopPropagation();
+            ev.preventDefault();
+            deleteRoute(btn.getAttribute("data-del"));
+        };
+    });
   el.querySelectorAll("[data-route-edit]").forEach(function(line){
     line.onclick=function(ev){
       if(ev.target.closest("[data-route-del]")) return;
@@ -4225,7 +4488,8 @@ function tripPlaces(tp, routes, onlyRoutes){
 function fmtKm(n){ return n.toLocaleString(currentLang()==="en"?"en":"ru-RU"); }
 function statRow(km){
   function cell(n, label){ return '<div><b>'+fmtKm(n)+'</b><span>'+label+'</span></div>'; }
-  return '<div class="f-kms">'+cell(km.plane,t("самолет, км"))+cell(km.train,t("поезд, км"))+cell(km.car,t("авто, км"))+'</div>';
+  const values=[km.plane && cell(km.plane,t("самолет, км")),km.train && cell(km.train,t("поезд, км")),km.car && cell(km.car,t("авто, км"))].filter(Boolean);
+  return values.length ? '<div class="f-kms">'+values.join("")+'</div>' : "";
 }
 function countriesBlock(countries, regions, expanded){
   var groups= {} as any, order=[], i, id, g, rid, cid;
@@ -4262,11 +4526,17 @@ function countriesBlock(countries, regions, expanded){
   }
   return {html:html, n:order.length};
 }
+function tripCover(tp: { title?: string; countries?: string[] }, routes: { mode?: string }[]) {
+  const title=tp.title||"";
+  if(tp.countries?.includes("IT") || /италия|венец|italy|venice/i.test(title)) return "venice";
+  if(tp.countries?.includes("CN") || /китай|шанхай|china|shanghai/i.test(title)) return "shanghai";
+  return routes.some(r=>r.mode==="plane") ? "flight" : "land";
+}
 function tripCard(tp, tab){
   var routes=tripRoutesFor(tp, tab).slice().sort(cmpDate);
   var places=tripPlaces(tp, routes, tab==="past" || tab==="future");
   var block=countriesBlock(places.countries, places.regions, !!cardMore[tp.id]);
-  return '<article class="f-card'+(selectedTripId===tp.id?" on":"")+'" data-card="'+tp.id+'"><h4 data-trip-edit="'+tp.id+'">'+escLabel(tp.title||t("Поездка"))+'</h4>'+routes.map(routeText).join("")+statRow(kmOf(routes))+'<div class="f-count">'+block.n+" "+t("стран")+'</div>'+block.html+'<button type="button" class="more-link" data-show="'+tp.id+'">'+t("Показать")+'</button></article>';
+  return '<article class="f-card'+(selectedTripId===tp.id?" on":"")+'" data-card="'+escLabel(tp.id)+'"><div aria-hidden="true" class="journey-cover '+tripCover(tp,routes)+'"></div><h4 data-trip-edit="'+tp.id+'">'+escLabel(tp.title||t("Поездка"))+'</h4>'+routes.map(routeText).join("")+statRow(kmOf(routes))+block.html+'<button type="button" class="more-link" data-show="'+tp.id+'">'+t("Показать")+'</button></article>';
 }
 function looseBlock(tab, list){
   var used=usedRouteIds(), routes=[], i, tripCountries= {} as any, countries=[], regions=[], seen= {} as any;
@@ -4283,7 +4553,7 @@ function looseBlock(tab, list){
   });
   if(!routes.length && !countries.length) return "";
   var block=countriesBlock(countries, regions, !!cardMore.loose);
-  return '<article class="f-card" data-card="loose"><h4>'+t("Вне поездок")+'</h4>'+statRow(kmOf(routes))+'<div class="f-count">'+block.n+" "+t("стран")+'</div>'+block.html+'</article>';
+  return '<article class="f-card" data-card="loose"><h4>'+t("Вне поездок")+'</h4>'+statRow(kmOf(routes))+block.html+'</article>';
 }
 var tw: any ={id:null, title:"", routes:[], countries:[], regions:[], focus:""};
 function closeTripWindow(){
@@ -4350,59 +4620,66 @@ function openTripWindow(seed?){
   if(typeof loadTripSchedule==="function") loadTripSchedule();
   if(typeof applyI18n==="function") applyI18n();
 }
-function paintTripWindow(){
-  var taken= {} as any, trips=loadTrips(), ti, tj, ids;
-  for(ti=0;ti<trips.length;ti++){
-    if(tw.id && trips[ti].id===tw.id) continue;
-    ids=trips[ti].routes||[];
-    for(tj=0;tj<ids.length;tj++) taken[ids[tj]]=1;
-  }
-  var free=(ROUTES||[]).filter(function(r){
-    if(taken[r.id]) return false;
-    return !tw.routes.some(function(x){ return x.id===r.id; });
-  });
-  free.sort(cmpDate);
-  var show=tw.freeAll?free:free.slice(0,2);
-  var freeBox=document.getElementById("tw-free");
-  if(freeBox){
-    freeBox.innerHTML=show.map(function(r){
-      return '<button type="button" data-take="'+r.id+'" class="'+(realFlight(r)?"real":"")+'">'+modeMark(r.mode)+escLabel(shownPlace(r.from||"")+" → "+shownPlace(r.to||""))+'<div class="meta">'+(r.date||"")+"</div></button>";
-    }).join("");
-  }
-  var more=document.getElementById("tw-free-more");
-  if(more) more.hidden=!!tw.freeAll || free.length<=2;
-  var box=document.getElementById("tw-routes");
-  if(box){
-    var ordered=tw.routes.map(function(r,i){ return {r:r,i:i}; }).sort(function(a,b){ return cmpDate(a.r,b.r); });
-    box.innerHTML=ordered.map(function(item){
-      var r=item.r;
-      return '<button type="button" data-drop-route="'+item.i+'" class="'+(realFlight(r)?"real":"")+'">'+modeMark(r.mode)+escLabel(shownPlace(r.from||"")+" → "+shownPlace(r.to||""))+'<div class="meta">'+(r.date||"")+"</div> ×</button>";
-    }).join("");
-  }
-  var picked=document.getElementById("tw-picked");
-  if(picked){
-    var bits=tw.countries.map(function(id){
-      var c=countryRecord(id);
-      return '<button type="button" data-drop-c="'+id+'">'+escLabel(c?countryLabel(c):id)+" ×</button>";
-    });
-    tw.regions.forEach(function(id){
-      var rec=regionRecord(id);
-      bits.push('<button type="button" class="on" data-drop-r="'+escLabel(id)+'">'+escLabel(rec?regionLabel(rec.n):id)+" ×</button>");
-    });
-    picked.innerHTML=bits.join("");
-  }
-  var row=document.getElementById("tw-regions");
-  var regs=tw.focus && typeof regionsFor==="function"?regionsFor(tw.focus):null;
-  if(row){
-    if(!regs || !regs.length){ row.hidden=true; row.innerHTML=""; }
-    else {
-      row.hidden=false;
-      row.innerHTML=regs.map(function(r){
-        var on=tw.regions.indexOf(r.id)>=0;
-        return '<button type="button" class="'+(on?"on":"")+'" data-reg="'+escLabel(r.id)+'">'+escLabel(regionLabel(r.n))+(on?" ✓":"")+"</button>";
-      }).join("");
+function paintTripWindow() {
+    var taken = {}, trips = loadTrips(), ti, tj, ids;
+    for (ti = 0; ti < trips.length; ti++) {
+        if (tw.id && trips[ti].id === tw.id)
+            continue;
+        ids = trips[ti].routes || [];
+        for (tj = 0; tj < ids.length; tj++)
+            taken[ids[tj]] = 1;
     }
-  }
+    var free = (ROUTES || []).filter(function (r) {
+        if (taken[r.id])
+            return false;
+        return !tw.routes.some(function (x) { return x.id === r.id; });
+    });
+    free.sort(cmpDate);
+    var show = tw.freeAll ? free : free.slice(0, 2);
+    var freeBox = document.getElementById("tw-free");
+    if (freeBox) {
+        freeBox.innerHTML = show.map(function (r) {
+            return '<button type="button" data-take="' + r.id + '" class="' + (realFlight(r) ? "real" : "") + '">' + modeMark(r.mode) + escLabel(shownPlace(r.from || "") + " → " + shownPlace(r.to || "")) + '<div class="meta">' + (r.date || "") + "</div></button>";
+        }).join("");
+    }
+    var more = document.getElementById("tw-free-more");
+    if (more)
+        more.hidden = !!tw.freeAll || free.length <= 2;
+    var box = document.getElementById("tw-routes");
+    if (box) {
+        var ordered = tw.routes.map(function (r, i) { return { r: r, i: i }; }).sort(function (a, b) { return cmpDate(a.r, b.r); });
+        box.innerHTML = ordered.map(function (item) {
+            var r = item.r;
+            return '<button type="button" data-drop-route="' + item.i + '" class="' + (realFlight(r) ? "real" : "") + '">' + modeMark(r.mode) + escLabel(shownPlace(r.from || "") + " → " + shownPlace(r.to || "")) + '<div class="meta">' + (r.date || "") + "</div></button>";
+        }).join("");
+    }
+    var picked = document.getElementById("tw-picked");
+    if (picked) {
+        var bits = tw.countries.map(function (id) {
+            var c = countryRecord(id);
+            return '<button type="button" data-drop-c="' + id + '">' + escLabel(c ? countryLabel(c) : id) + " " + icoX() + "</button>";
+        });
+        tw.regions.forEach(function (id) {
+            var rec = regionRecord(id);
+            bits.push('<button type="button" class="on" data-drop-r="' + escLabel(id) + '">' + escLabel(rec ? regionLabel(rec.n) : id) + " " + icoX() + "</button>");
+        });
+        picked.innerHTML = bits.join("");
+    }
+    var row = document.getElementById("tw-regions");
+    var regs = tw.focus && typeof regionsFor === "function" ? regionsFor(tw.focus) : null;
+    if (row) {
+        if (!regs || !regs.length) {
+            row.hidden = true;
+            row.innerHTML = "";
+        }
+        else {
+            row.hidden = false;
+            row.innerHTML = regs.map(function (r) {
+                var on = tw.regions.indexOf(r.id) >= 0;
+                return '<button type="button" class="' + (on ? "on" : "") + '" data-reg="' + escLabel(r.id) + '">' + escLabel(regionLabel(r.n)) + (on ? " " + icoCheck() : "") + "</button>";
+            }).join("");
+        }
+    }
 }
 function previewTripPlaces(){
   var fromEl=document.getElementById("tw-from"), toEl=document.getElementById("tw-to");
@@ -4602,84 +4879,128 @@ function askAero(from, to, date, left?){
     return { rows: [], error: "Расписание не ответило" };
   });
 }
-function loadTripSchedule(){
-  var box=document.getElementById("tw-sched");
-  var findBtn=document.getElementById("tw-find-flight");
-  var modeEl=document.getElementById("tw-mode");
-  var fromEl=document.getElementById("tw-from");
-  var toEl=document.getElementById("tw-to");
-  var dateEl=document.getElementById("tw-date");
-  var mode=modeEl?modeEl.value:"";
-  if(findBtn) findBtn.hidden=mode!=="plane";
-  if(!box) return;
-  var date=dateEl?dateEl.value:"";
-  var from=place(fromEl?fromEl.value.trim():"");
-  var to=place(toEl?toEl.value.trim():"");
-  var ca=airportCodeOf(from), cb=airportCodeOf(to);
-  if(mode!=="plane"){ box.hidden=true; box.classList.remove("on"); box.innerHTML=""; return; }
-  if(!ca || !cb){
-    box.hidden=false; box.classList.add("on");
-    box.innerHTML='<div class="sched-in"><p class="more-link">Укажите аэропорты — затем «Найти рейс»</p></div>';
-    return;
-  }
-  if(!date){
-    box.hidden=false; box.classList.add("on");
-    box.innerHTML='<div class="sched-in"><p class="more-link">Укажите дату и нажмите «Найти рейс»</p></div>';
-    return;
-  }
-  var known=cachedSchedule(ca, cb, date);
-  if(known && known.length){ paintTripFlights(box, known, ca, cb, date, "Из сохранённых рейсов"); return; }
-  box.hidden=false; box.classList.add("on");
-  box.innerHTML='<div class="sched-in"><p class="more-link">Нажмите «Найти рейс»</p></div>';
+function loadTripSchedule() {
+    var box = document.getElementById("tw-sched");
+    var findBtn = document.getElementById("tw-find-flight");
+    var modeEl = document.getElementById("tw-mode");
+    var fromEl = document.getElementById("tw-from");
+    var toEl = document.getElementById("tw-to");
+    var dateEl = document.getElementById("tw-date");
+    var mode = modeEl ? modeEl.value : "";
+    if (findBtn)
+        findBtn.hidden = mode !== "plane";
+    if (!box)
+        return;
+    var date = dateEl ? dateEl.value : "";
+    var from = place(fromEl ? fromEl.value.trim() : "");
+    var to = place(toEl ? toEl.value.trim() : "");
+    var ca = airportCodeOf(from), cb = airportCodeOf(to);
+    if (mode !== "plane") {
+        box.hidden = true;
+        box.classList.remove("on");
+        box.innerHTML = "";
+        return;
+    }
+    if (!ca || !cb) {
+        box.hidden = false;
+        box.classList.add("on");
+        box.innerHTML = '<div class="sched-in"><p class="more-link">' + t("Укажите аэропорты — затем «Рейсы на эту дату»") + "</p></div>";
+        return;
+    }
+    if (!date) {
+        box.hidden = false;
+        box.classList.add("on");
+        box.innerHTML = '<div class="sched-in"><p class="more-link">' + t("Укажите дату и нажмите «Рейсы на эту дату»") + "</p></div>";
+        return;
+    }
+    var known = cachedSchedule(ca, cb, date);
+    if (known && known.length) {
+        paintTripFlights(box, known, ca, cb, date, "Из сохранённых рейсов");
+        return;
+    }
+    box.hidden = false;
+    box.classList.add("on");
+    box.innerHTML = '<div class="sched-in"><p class="more-link">' + t("Нажмите «Рейсы на эту дату»") + "</p></div>";
 }
-function findTripFlights(){
-  var box=document.getElementById("tw-sched");
-  var modeEl=document.getElementById("tw-mode");
-  var fromEl=document.getElementById("tw-from");
-  var toEl=document.getElementById("tw-to");
-  var dateEl=document.getElementById("tw-date");
-  var mode=modeEl?modeEl.value:"";
-  var date=dateEl?dateEl.value:"";
-  var from=place(fromEl?fromEl.value.trim():"");
-  var to=place(toEl?toEl.value.trim():"");
-  var ca=airportCodeOf(from), cb=airportCodeOf(to);
-  if(!box) return;
-  if(mode!=="plane" || !ca || !cb || !date){ loadTripSchedule(); return; }
-  var token=++twSchedToken;
-  var findBtn=document.getElementById("tw-find-flight");
-  if(findBtn){ findBtn.disabled=true; findBtn.textContent="Ищем…"; }
-  box.hidden=false; box.classList.add("on");
-  box.innerHTML='<div class="sched-in"><p class="more-link">Ищем реальные рейсы…</p></div>';
-  askAero(ca, cb, date).then(function(got){
-    if(findBtn){ findBtn.disabled=false; findBtn.textContent=t("Рейсы на эту дату"); }
-    if(token!==twSchedToken) return;
-    if(got.error){ box.innerHTML='<p class="more-link">'+escLabel(got.error)+"</p>"; return; }
-    rememberSchedule(ca, cb, date, got.rows);
-    paintTripFlights(box, got.rows, ca, cb, date, "Расписание: AeroDataBox");
-  }).catch(function(){
-    if(findBtn){ findBtn.disabled=false; findBtn.textContent=t("Рейсы на эту дату"); }
-    if(token===twSchedToken) box.innerHTML='<p class="more-link">Расписание не ответило</p>';
-  });
+function findTripFlights() {
+    var box = document.getElementById("tw-sched");
+    var modeEl = document.getElementById("tw-mode");
+    var fromEl = document.getElementById("tw-from");
+    var toEl = document.getElementById("tw-to");
+    var dateEl = document.getElementById("tw-date");
+    var mode = modeEl ? modeEl.value : "";
+    var date = dateEl ? dateEl.value : "";
+    var from = place(fromEl ? fromEl.value.trim() : "");
+    var to = place(toEl ? toEl.value.trim() : "");
+    var ca = airportCodeOf(from), cb = airportCodeOf(to);
+    if (!box)
+        return;
+    if (mode !== "plane" || !ca || !cb || !date) {
+        loadTripSchedule();
+        return;
+    }
+    var token = ++twSchedToken;
+    var findBtn = document.getElementById("tw-find-flight");
+    if (findBtn) {
+        findBtn.disabled = true;
+        findBtn.textContent = t("Ищем…");
+    }
+    box.hidden = false;
+    box.classList.add("on");
+    box.innerHTML = '<div class="sched-in"><p class="more-link">' + t("Ищем реальные рейсы…") + "</p></div>";
+    askAero(ca, cb, date).then(function (got) {
+        if (findBtn) {
+            findBtn.disabled = false;
+            findBtn.textContent = t("Рейсы на эту дату");
+        }
+        if (token !== twSchedToken)
+            return;
+        if (got.error) {
+            box.innerHTML = '<p class="more-link">' + escLabel(got.error) + "</p>";
+            return;
+        }
+        rememberSchedule(ca, cb, date, got.rows);
+        paintTripFlights(box, got.rows, ca, cb, date, "Расписание: AeroDataBox");
+    }).catch(function () {
+        if (findBtn) {
+            findBtn.disabled = false;
+            findBtn.textContent = t("Рейсы на эту дату");
+        }
+        if (token === twSchedToken)
+            box.innerHTML = '<p class="more-link">Расписание не ответило</p>';
+    });
 }
-function paintTripFlights(box, rows, ca, cb, date, note){
-  box.hidden=false;
-  box.classList.add("on");
-  if(!rows.length){ box.innerHTML='<div class="sched-in"><p class="more-link">На эту дату рейсов нет</p></div>'; return; }
-  box.innerHTML='<div class="sched-in"><p class="more-link">'+escLabel(note)+"</p>"+rows.map(function(row, i){
-    var mins=Number(row.airMin)||0;
-    var clock=mins?(" · "+Math.floor(mins/60)+" ч "+(mins%60)+" мин"):"";
-    return '<button type="button" data-sched="'+i+'">'+escLabel(row.flight)+" · "+escLabel(row.airline||"")+" · "+escLabel(row.aircraft||"")+" · "+escLabel(row.time||"")+clock+"</button>";
-  }).join("")+"</div>";
-  box.onclick=function(ev){
-    var btn=ev.target.closest&&ev.target.closest("[data-sched]");
-    if(!btn) return;
-    var row=rows[Number(btn.getAttribute("data-sched"))];
-    if(!row) return;
-    twPick={from:ca,to:cb,date:date,flight:row.flight||"",airline:row.airline||"",airlineIata:row.airlineIata||"",aircraft:row.aircraft||"",airMin:Number(row.airMin)||0,time:row.time||""};
-    var timeEl=document.getElementById("tw-time");
-    if(timeEl && row.time) timeEl.value=row.time;
-    box.querySelectorAll("button").forEach(function(b){ b.classList.toggle("on", b===btn); });
-  };
+function paintTripFlights(box, rows, ca, cb, date, note) {
+    box.hidden = false;
+    box.classList.add("on");
+    if (!rows.length) {
+        box.innerHTML = '<div class="sched-in"><p class="more-link">На эту дату рейсов нет</p></div>';
+        return;
+    }
+    box.innerHTML = '<div class="sched-in"><p class="more-link">' + escLabel(note) + "</p>" + rows.map(function (row, i) {
+        var mins = Number(row.airMin) || 0;
+        var clock = mins ? (" · " + Math.floor(mins / 60) + " ч " + (mins % 60) + " мин") : "";
+        return '<button type="button" data-sched="' + i + '">' + escLabel(row.flight) + " · " + escLabel(row.airline || "") + " · " + escLabel(row.aircraft || "") + " · " + escLabel(row.time || "") + clock + "</button>";
+    }).join("") + "</div>";
+    box.onclick = function (ev) {
+        var btn = ev.target.closest && ev.target.closest("[data-sched]");
+        if (!btn)
+            return;
+        var row = rows[Number(btn.getAttribute("data-sched"))];
+        if (!row)
+            return;
+        twPick = { from: ca, to: cb, date: date, flight: row.flight || "", airline: row.airline || "", airlineIata: row.airlineIata || "", aircraft: row.aircraft || "", airMin: Number(row.airMin) || 0, time: row.time || "" };
+        var timeEl = document.getElementById("tw-time");
+        if (timeEl && row.time)
+            timeEl.value = row.time;
+        var typedFlight = document.getElementById("tw-flight");
+        if (typedFlight && row.flight)
+            typedFlight.value = row.flight;
+        var hiddenFlight = document.getElementById("f-flight");
+        if (hiddenFlight && row.flight)
+            hiddenFlight.value = row.flight;
+        box.querySelectorAll("button").forEach(function (b) { b.classList.toggle("on", b === btn); });
+    };
 }
 function adsbFetch(url, opt?){
   var ctrl=typeof AbortController!=="undefined"?new AbortController():null;
@@ -5199,11 +5520,10 @@ bindTripWindow();
     if(typeof window.__paintAccounts==="function") window.__paintAccounts();
   }
   function fillAccount(){
-    paintAccounts();
     if(window.__ensureOwner) window.__ensureOwner();
     var me=window.__TRAVELEK_ME||{};
     var loginNow=String(me.login||me.email||me.name||"").toLowerCase().replace(/@travelek\.app$/,"");
-    var adminOk=me.role==="admin" || loginNow==="admin" || String(me.name||"").toLowerCase()==="admin";
+    var adminOk=me.role==="admin" || loginNow==="admin";
     if(!adminOk){
       try{
         var stored=JSON.parse(localStorage.getItem("travelek-users")||"[]");
@@ -5216,18 +5536,18 @@ bindTripWindow();
       }catch(e){}
     }
     var usersBox=document.getElementById("users-box");
-    if(usersBox) usersBox.style.display="block";
+    if(usersBox) usersBox.style.display=adminOk?"block":"none";
     var aeroBox=document.getElementById("admin-aero");
     if(aeroBox) aeroBox.hidden=!adminOk;
     var accountsCard=document.getElementById("accounts-card");
-    if(accountsCard) accountsCard.style.display="block";
+    if(accountsCard) accountsCard.style.display=adminOk?"block":"none";
     var openAcc=document.getElementById("open-accounts");
     if(openAcc) openAcc.style.display="flex";
     var err=document.getElementById("acct-err");
     if(err && !adminOk) err.textContent="";
     var who=document.getElementById("account-who");
     if(who) who.textContent=(me.role==="admin"?t("Администратор"):t("Пользователь"))+(me.email?(" · "+String(me.email).replace(/@travelek\.app$/,"")):"");
-    paintAccounts();
+    if(adminOk) paintAccounts();
     var nowLine=document.getElementById("acc-pass-now");
     if(nowLine && nowLine.closest(".passline")) nowLine.closest(".passline").hidden=me.role==="admin";
     var name=document.getElementById("acc-name");

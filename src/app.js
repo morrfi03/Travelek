@@ -1,10 +1,10 @@
-import { AIRPORTS, BUILTIN, CITIES, STATIONS, airportCodeOf, ensureFlightPairs, flightAllowed, hav, loadCatalog, planeNavWarnings } from "./catalog.js?v=98";
-import { ROUTES, assembleRoutes, deleted, drawNavZones, isStrictRoutes, loadAppSettings, loadDeleted, loadExtra, loadWorldPlaces, navLimitsOn, navZonesOn, norm, place, safeSetItem, saveAppSettings, saveDeleted, saveExtra, scheduleCloudSave, searchCatalog, setDeleted, setRoutes, shipNavWarnings, shownPlace, worldRegionMap } from "./cloud.js?v=109";
-import { CITY_LABELS, COLORS, buildGeoSync, buildYearFilter, carAllowed, datedPast, isFuture, modeFilter, pathKm, pumpRoads, reindexStations, roadCache, roadKey, roadQueue, setModeFilter, startTripPlay, stopTripPlay, trainAllowed, tripPlay, updateLiveTrip, yearFilter } from "./roads.js?v=106";
-import { createMap } from "./atlas.js?v=110";
-import { bindScreen } from "./screen.js?v=97";
-import { filterRoutes, rememberDeleted, removeTrip, upsertTrip, withoutRoute } from "./diary.js?v=97";
-import { marksForTab, placesVisitKey, routeBagKey } from "./visit.js?v=98";
+import { AIRPORTS, BUILTIN, CITIES, STATIONS, airportCodeOf, ensureFlightPairs, flightAllowed, hav, loadCatalog, planeNavWarnings } from "./catalog.js?v=131";
+import { ROUTES, assembleRoutes, deleted, drawNavZones, isStrictRoutes, loadAppSettings, loadDeleted, loadExtra, loadWorldPlaces, navLimitsOn, navZonesOn, norm, place, safeSetItem, saveAppSettings, saveDeleted, saveExtra, scheduleCloudSave, searchCatalog, setDeleted, setRoutes, shipNavWarnings, shownPlace, worldRegionMap } from "./cloud.js?v=131";
+import { CITY_LABELS, COLORS, buildGeoSync, buildYearFilter, carAllowed, datedPast, isFuture, modeFilter, pathKm, pumpRoads, reindexStations, roadCache, roadKey, roadQueue, setModeFilter, startTripPlay, stopTripPlay, trainAllowed, tripPlay, updateLiveTrip, yearFilter } from "./roads.js?v=131";
+import { createMap } from "./atlas.js?v=131";
+import { bindScreen } from "./screen.js?v=131";
+import { filterRoutes, rememberDeleted, removeTrip, upsertTrip, withoutRoute } from "./diary.js?v=131";
+import { marksForTab, placesVisitKey, routeBagKey } from "./visit.js?v=131";
 "use strict";
 /* map */
 export var map;
@@ -690,6 +690,70 @@ UI.en["Номер рейса"] = "Flight number";
 UI.zh["Номер рейса"] = "航班号";
 UI.en["Рейсы на эту дату"] = "Flights on this date";
 UI.zh["Рейсы на эту дату"] = "这一天的航班";
+UI.en["Ищем…"] = "Searching…";
+UI.zh["Ищем…"] = "正在查找…";
+UI.en["Добавить ещё один маршрут в поездку"] = "Add another route to this trip";
+UI.zh["Добавить ещё один маршрут в поездку"] = "再添加一条路线";
+UI.en["В обе стороны"] = "Both ways";
+UI.zh["В обе стороны"] = "往返";
+UI.en["Точка на карте"] = "Point on the map";
+UI.zh["Точка на карте"] = "地图上的点";
+UI.en["Укажите дату обратно"] = "Enter the return date";
+UI.zh["Укажите дату обратно"] = "请填写返程日期";
+UI.en["Первая поездка"] = "First trip";
+UI.zh["Первая поездка"] = "第一次行程";
+UI.en["Первый самолёт"] = "First flight";
+UI.zh["Первый самолёт"] = "第一次飞行";
+UI.en["Первый поезд"] = "First train";
+UI.zh["Первый поезд"] = "第一次火车";
+UI.en["5 стран"] = "5 countries";
+UI.zh["5 стран"] = "5 个国家";
+UI.en["10 стран"] = "10 countries";
+UI.zh["10 стран"] = "10 个国家";
+UI.en["20 городов"] = "20 cities";
+UI.zh["20 городов"] = "20 座城市";
+UI.en["Разные годы"] = "Several years";
+UI.zh["Разные годы"] = "不同年份";
+UI.en["Добавить маршрут"] = "Add route";
+UI.zh["Добавить маршрут"] = "添加路线";
+UI.en["Добавить маршрут в поездку"] = "Add route to trip";
+UI.zh["Добавить маршрут в поездку"] = "把路线加入行程";
+UI.en["Найти рейс"] = "Find flight";
+UI.zh["Найти рейс"] = "查找航班";
+UI.en["Маршруты"] = "Routes";
+UI.zh["Маршруты"] = "路线";
+UI.en["Страны"] = "Countries";
+UI.zh["Страны"] = "国家";
+UI.en["Откуда"] = "From";
+UI.zh["Откуда"] = "出发";
+UI.en["Куда"] = "To";
+UI.zh["Куда"] = "到达";
+UI.en["Прошлые"] = "Past";
+UI.zh["Прошлые"] = "过去";
+UI.en["Поездки"] = "Trips";
+UI.zh["Поездки"] = "行程";
+UI.en["Поездка"] = "Trip";
+UI.zh["Поездка"] = "行程";
+UI.en["Новая поездка"] = "New trip";
+UI.zh["Новая поездка"] = "新行程";
+UI.en["Название поездки"] = "Trip name";
+UI.zh["Название поездки"] = "行程名称";
+UI.en["Страны"] = "Countries";
+UI.zh["Страны"] = "国家";
+UI.en["Регионы"] = "Regions";
+UI.zh["Регионы"] = "地区";
+UI.en["Маршруты"] = "Routes";
+UI.zh["Маршруты"] = "路线";
+UI.en["Поездок пока нет"] = "No trips yet";
+UI.zh["Поездок пока нет"] = "还没有行程";
+UI.en["Удалить поездку"] = "Delete trip";
+UI.zh["Удалить поездку"] = "删除行程";
+UI.en["Отметьте страну, регион или маршрут"] = "Pick a country, a region or a route";
+UI.zh["Отметьте страну, регион или маршрут"] = "请选择国家、地区或路线";
+UI.en["Нет предстоящих маршрутов. Откройте «Прошлые» или добавьте новый."] = "No upcoming routes. Open Past or add one.";
+UI.zh["Нет предстоящих маршрутов. Откройте «Прошлые» или добавьте новый."] = "没有即将出发的路线。打开「过去」或添加一条。";
+UI.en["В прошлых пока пусто"] = "Nothing in the past yet";
+UI.zh["В прошлых пока пусто"] = "过去里还是空的";
 UI.en["Укажите откуда, куда и дату"] = "Enter the origin, destination and date";
 UI.zh["Укажите откуда, куда и дату"] = "请填写出发地、目的地和日期";
 UI.en["Укажите город из списка или точку на карте."] = "Pick a city from the list or a point on the map.";
@@ -726,16 +790,6 @@ UI.en["Удалить маршрут?"] = "Delete this route?";
 UI.zh["Удалить маршрут?"] = "删除这条路线？";
 UI.en["Обрезка слишком большая"] = "The trim is too large";
 UI.zh["Обрезка слишком большая"] = "裁剪太多了";
-UI.en["Добавить ещё один маршрут в поездку"] = "Add another route to this trip";
-UI.zh["Добавить ещё один маршрут в поездку"] = "再添加一条路线";
-UI.en["Откуда"] = "From";
-UI.zh["Откуда"] = "出发";
-UI.en["Куда"] = "To";
-UI.zh["Куда"] = "到达";
-UI.en["В обе стороны"] = "Both ways";
-UI.zh["В обе стороны"] = "往返";
-UI.en["Точка на карте"] = "Point on the map";
-UI.zh["Точка на карте"] = "地图上的点";
 UI.en["Все маршруты"] = "All routes";
 UI.zh["Все маршруты"] = "全部路线";
 UI.en["Приблизить"] = "Zoom in";
@@ -744,30 +798,6 @@ UI.en["Отдалить"] = "Zoom out";
 UI.zh["Отдалить"] = "缩小";
 UI.en["Скрыть"] = "Hide";
 UI.zh["Скрыть"] = "隐藏";
-UI.en["Первая поездка"] = "First trip";
-UI.zh["Первая поездка"] = "第一次行程";
-UI.en["Первый самолёт"] = "First flight";
-UI.zh["Первый самолёт"] = "第一次飞行";
-UI.en["Первый поезд"] = "First train";
-UI.zh["Первый поезд"] = "第一次火车";
-UI.en["5 стран"] = "5 countries";
-UI.zh["5 стран"] = "5 个国家";
-UI.en["10 стран"] = "10 countries";
-UI.zh["10 стран"] = "10 个国家";
-UI.en["20 городов"] = "20 cities";
-UI.zh["20 городов"] = "20 座城市";
-UI.en["Разные годы"] = "Several years";
-UI.zh["Разные годы"] = "不同年份";
-UI.en["Добавить маршрут"] = "Add route";
-UI.zh["Добавить маршрут"] = "添加路线";
-UI.en["Добавить маршрут в поездку"] = "Add route to trip";
-UI.zh["Добавить маршрут в поездку"] = "把路线加入行程";
-UI.en["Найти рейс"] = "Find flight";
-UI.zh["Найти рейс"] = "查找航班";
-UI.en["Рейсы на эту дату"] = "Flights on this date";
-UI.zh["Рейсы на эту дату"] = "这一天的航班";
-UI.en["Ищем…"] = "Searching…";
-UI.zh["Ищем…"] = "正在查找…";
 UI.en["Ищем реальные рейсы…"] = "Looking up real flights…";
 UI.zh["Ищем реальные рейсы…"] = "正在查找真实航班…";
 UI.en["Укажите аэропорты — затем «Рейсы на эту дату»"] = "Enter the airports, then “Flights on this date”.";
@@ -776,8 +806,6 @@ UI.en["Укажите дату и нажмите «Рейсы на эту дат
 UI.zh["Укажите дату и нажмите «Рейсы на эту дату»"] = "选择日期并点击「这一天的航班」。";
 UI.en["Нажмите «Рейсы на эту дату»"] = "Tap “Flights on this date”.";
 UI.zh["Нажмите «Рейсы на эту дату»"] = "点击「这一天的航班」。";
-UI.en["Укажите дату обратно"] = "Enter the return date";
-UI.zh["Укажите дату обратно"] = "请填写返程日期";
 UI.en["Поезд / номер"] = "Train / number";
 UI.zh["Поезд / номер"] = "火车 / 车次";
 UI.en["Изменить"] = "Edit";
@@ -786,40 +814,8 @@ UI.en["Удалить"] = "Delete";
 UI.zh["Удалить"] = "删除";
 UI.en["Нажмите крестик, чтобы убрать страну или регион из посещённых."] = "Tap the cross to remove a country or region.";
 UI.zh["Нажмите крестик, чтобы убрать страну или регион из посещённых."] = "点叉号即可从已访问中移除国家或地区。";
-UI.en["Маршруты"] = "Routes";
-UI.zh["Маршруты"] = "路线";
-UI.en["Страны"] = "Countries";
-UI.zh["Страны"] = "国家";
-UI.en["Откуда"] = "From";
-UI.zh["Откуда"] = "出发";
-UI.en["Куда"] = "To";
-UI.zh["Куда"] = "到达";
-UI.en["Прошлые"] = "Past";
-UI.zh["Прошлые"] = "过去";
-UI.en["Поездки"] = "Trips";
-UI.zh["Поездки"] = "行程";
-UI.en["Поездка"] = "Trip";
-UI.zh["Поездка"] = "行程";
-UI.en["Новая поездка"] = "New trip";
-UI.zh["Новая поездка"] = "新行程";
-UI.en["Название поездки"] = "Trip name";
-UI.zh["Название поездки"] = "行程名称";
-UI.en["Страны"] = "Countries";
-UI.zh["Страны"] = "国家";
-UI.en["Регионы"] = "Regions";
-UI.zh["Регионы"] = "地区";
-UI.en["Маршруты"] = "Routes";
-UI.zh["Маршруты"] = "路线";
-UI.en["Поездок пока нет"] = "No trips yet";
-UI.zh["Поездок пока нет"] = "还没有行程";
-UI.en["Удалить поездку"] = "Delete trip";
-UI.zh["Удалить поездку"] = "删除行程";
-UI.en["Отметьте страну, регион или маршрут"] = "Pick a country, a region or a route";
-UI.zh["Отметьте страну, регион или маршрут"] = "请选择国家、地区或路线";
-UI.en["Нет предстоящих маршрутов. Откройте «Прошлые» или добавьте новый."] = "No upcoming routes. Open Past or add one.";
-UI.zh["Нет предстоящих маршрутов. Откройте «Прошлые» или добавьте новый."] = "没有即将出发的路线。打开「过去」或添加一条。";
-UI.en["В прошлых пока пусто"] = "Nothing in the past yet";
-UI.zh["В прошлых пока пусто"] = "过去里还是空的";
+Object.assign(UI.en, { "Моя карта": "My map", "Страны": "Countries", "Маршруты": "Routes", "Дневник": "Diary", "Статистика": "Statistics", "Профиль": "Profile", "Предстоящие": "Upcoming", "Аккаунт": "Account" });
+Object.assign(UI.zh, { "Моя карта": "我的地图", "Страны": "国家", "Маршруты": "路线", "Дневник": "日记", "Статистика": "统计", "Профиль": "个人资料", "Предстоящие": "即将出行", "Аккаунт": "账号" });
 function regionLabel(name) {
     var lang = currentLang();
     if (!name || lang === "ru")
@@ -1033,6 +1029,7 @@ function applyTheme(pref) {
         localStorage.setItem("travelek-theme-pref", mode);
     }
     catch (e) { }
+    document.querySelectorAll("[id^=set-theme-]").forEach(b => b.setAttribute("aria-pressed", String(b.id === "set-theme-" + mode)));
     var theme = mode === "system" ? (window.matchMedia && matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark") : mode;
     document.documentElement.setAttribute("data-theme", theme);
     try {
@@ -1378,8 +1375,8 @@ export function render(opts) {
     if (add2)
         add2.textContent = t("Добавить поездку");
     try {
+        fillUpcoming(list, totalKm);
         fillAnalytics();
-        fillUpcoming();
     }
     catch (e) { }
 }
@@ -1497,8 +1494,11 @@ function fillAnalytics() {
     var countries = typeof visited !== "undefined" && visited ? visited.length : 0;
     var ru = typeof regionStats === "function" ? regionStats() : { got: 0, total: 0 };
     var totalKm = 0;
-    past.forEach(function (r) { var g = buildGeoSync(r); if (g && g.km)
-        totalKm += g.km; });
+    past.forEach(function (r) {
+        var g = buildGeoSync(r);
+        if (g && g.km)
+            totalKm += g.km;
+    });
     var modeN = Object.keys(modes).length;
     var items = [
         [String(trips), "поездок"],
@@ -1600,14 +1600,18 @@ function fillAnalytics() {
             trBlock.classList.toggle("is-off", !tk.length);
     }
     var bestY = "", bestYN = 0, bestM = "", bestMN = 0;
-    Object.keys(years).forEach(function (k) { if (years[k] > bestYN) {
-        bestYN = years[k];
-        bestY = k;
-    } });
-    Object.keys(months).forEach(function (k) { if (months[k] > bestMN) {
-        bestMN = months[k];
-        bestM = k;
-    } });
+    Object.keys(years).forEach(function (k) {
+        if (years[k] > bestYN) {
+            bestYN = years[k];
+            bestY = k;
+        }
+    });
+    Object.keys(months).forEach(function (k) {
+        if (months[k] > bestMN) {
+            bestMN = months[k];
+            bestM = k;
+        }
+    });
     var tl = document.getElementById("stats-timeline");
     if (tl) {
         tl.innerHTML = (bestY || bestM) ? '<div class="stat-line"><span>Самый плотный год</span><b>' + (bestY || "—") + ' · ' + bestYN + '</b></div><div class="stat-line"><span>Самый плотный месяц</span><b>' + (bestM ? ["янв", "фев", "мар", "апр", "май", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"][+bestM - 1] : "—") + ' · ' + bestMN + '</b></div>' : "";
@@ -1633,21 +1637,28 @@ function fillAnalytics() {
     paintBadges(badges, modes, countries, cities);
     paintAirStats(airRoutesFor(yf, mf));
 }
-var AIRLINE_IATA = {"aeroflot":"SU","аэрофлот":"SU","s7 airlines":"S7","s7":"S7","pobeda":"DP","победа":"DP","ural airlines":"U6","уральские авиалинии":"U6","rossiya":"FV","россия":"FV","utair":"UT","ютейр":"UT","ютэйр":"UT","nordwind":"N4","nordwind airlines":"N4","azur air":"ZF","red wings":"WZ","smartavia":"5N","yamal":"YC","azimuth":"A4","азимут":"A4","nordstar":"Y7","aurora":"HZ","аврора":"HZ","yakutia":"R3","якутия":"R3","alrosa":"6R","алроса":"6R","rusline":"7R","izhavia":"I8","ижавиа":"I8","iraero":"IO","ираеро":"IO","ираэро":"IO","severstal":"D2","royal flight":"RL","belavia":"B2","белавиа":"B2","air astana":"KC","flyarystan":"KC","qazaq air":"IQ","scat":"DV","uzbekistan airways":"HY","узбекистон хаво йуллари":"HY","somon air":"SZ","georgian airways":"A9","azerbaijan airlines":"J2","azal":"J2","flyone":"5F","fly one":"5F","air moldova":"9U","ukraine international":"PS","mau":"PS","skyup":"PQ","windrose":"7W","turkish airlines":"TK","thy":"TK","ajet":"VF","anadolujet":"VF","pegasus":"PC","sunexpress":"XQ","corendon":"XC","corendon dutch":"CD","freebird":"FH","southwind":"2S","lufthansa":"LH","lufthansa cityline":"CL","eurowings":"EW","discover airlines":"4Y","swiss":"LX","edelweiss":"WK","helvetic":"2L","austrian":"OS","brussels airlines":"SN","air dolomiti":"EN","air france":"AF","hop":"A5","klm":"KL","klm cityhopper":"WA","transavia":"HV","transavia france":"TO","british airways":"BA","virgin atlantic":"VS","jet2":"LS","tui airways":"BY","tui fly":"X3","tuifly":"X3","tui fly netherlands":"OR","condor":"DE","ryanair":"FR","ryanair uk":"RK","buzz":"RR","malta air":"AL","lauda":"LW","easyjet":"U2","easyjet europe":"EC","wizz air malta":"W4","wizz air uk":"W9","wizz air abu dhabi":"5W","wizz air":"W6","wizzair":"W6","vueling":"VY","iberia express":"I2","iberia":"IB","air europa":"UX","volotea":"V7","tap air portugal":"TP","tap portugal":"TP","finnair":"AY","sas":"SK","norwegian":"DY","norse atlantic":"N0","icelandair":"FI","air greenland":"GL","wideroe":"WF","atlantic airways":"RC","aer lingus":"EI","luxair":"LG","lot polish":"LO","lot":"LO","air baltic":"BT","airbaltic":"BT","smartlynx":"6Y","air serbia":"JU","croatia airlines":"OU","smartwings":"QS","czech airlines":"OK","aegean":"A3","sky express":"GQ","bulgaria air":"FB","tarom":"RO","ita airways":"AZ","alitalia":"AZ","neos":"NO","air nostrum":"YW","binter":"NT","plus ultra":"PU","iberojet":"E9","aeroitalia":"XZ","cyprus airways":"CY","enter air":"E4","bh air":"8H","emirates":"EK","qatar airways":"QR","etihad":"EY","etihad airways":"EY","flydubai":"FZ","air arabia":"G9","gulf air":"GF","oman air":"WY","saudia":"SV","saudi arabian":"SV","flynas":"XY","flyadeal":"F3","jazeera":"J9","royal jordanian":"RJ","middle east airlines":"ME","egyptair":"MS","royal air maroc":"AT","tunisair":"TU","air algerie":"AH","nouvelair":"BJ","el al":"LY","arkia":"IZ","israir":"6H","air china":"CA","china southern":"CZ","china eastern":"MU","hainan":"HU","hainan airlines":"HU","хайнань":"HU","sichuan":"3U","sichuan airlines":"3U","сычуань":"3U","xiamen airlines":"MF","xiamenair":"MF","shenzhen airlines":"ZH","shanghai airlines":"FM","juneyao":"HO","spring airlines":"9C","lucky air":"8L","capital airlines":"JD","cathay pacific":"CX","hong kong airlines":"HX","hk express":"UO","china airlines":"CI","eva air":"BR","starlux":"JX","korean air":"KE","asiana":"OZ","jeju air":"7C","jin air":"LJ","tway":"TW","t way":"TW","air busan":"BX","japan airlines":"JL","jal":"JL","all nippon":"NH","ana":"NH","peach":"MM","skymark":"BC","jetstar japan":"GK","spring japan":"IJ","singapore airlines":"SQ","scoot":"TR","malaysia airlines":"MH","airasia x":"D7","airasia":"AK","air asia":"AK","thai airasia x":"XJ","thai airasia":"FD","thai air asia":"FD","thai lion":"SL","thai airways":"TG","thai smile":"WE","bangkok airways":"PG","nok air":"DD","vietnam airlines":"VN","vietjet":"VJ","bamboo airways":"QH","garuda":"GA","lion air":"JT","batik air":"ID","citilink":"QG","philippine airlines":"PR","cebu pacific":"5J","royal brunei":"BI","srilankan":"UL","air india express":"IX","air india":"AI","indigo":"6E","spicejet":"SG","vistara":"UK","akasa":"QP","pakistan international":"PK","pia":"PK","biman":"BG","nepal airlines":"RA","drukair":"KB","qantas":"QF","jetstar":"JQ","virgin australia":"VA","air new zealand":"NZ","fiji airways":"FJ","american airlines":"AA","delta air lines":"DL","delta":"DL","united airlines":"UA","united":"UA","jetblue":"B6","southwest":"WN","alaska airlines":"AS","spirit":"NK","frontier":"F9","hawaiian":"HA","allegiant":"G4","air canada":"AC","westjet":"WS","porter":"PD","air transat":"TS","aeromexico":"AM","volaris":"Y4","viva aerobus":"VB","avianca":"AV","latam":"LA","sky airline":"H2","jetsmart":"JA","copa":"CM","aerolineas argentinas":"AR","gol":"G3","azul":"AD","ethiopian":"ET","kenya airways":"KQ","south african":"SA","flysafair":"FA","rwandair":"WB","air mauritius":"MK","corsair":"SS","air caraibes":"TX","air austral":"UU"};
-function airlineCode(name, flight, saved){
+var AIRLINE_IATA = { "aeroflot": "SU", "аэрофлот": "SU", "s7 airlines": "S7", "s7": "S7", "pobeda": "DP", "победа": "DP", "ural airlines": "U6", "уральские авиалинии": "U6", "rossiya": "FV", "россия": "FV", "utair": "UT", "ютейр": "UT", "ютэйр": "UT", "nordwind": "N4", "nordwind airlines": "N4", "azur air": "ZF", "red wings": "WZ", "smartavia": "5N", "yamal": "YC", "azimuth": "A4", "азимут": "A4", "nordstar": "Y7", "aurora": "HZ", "аврора": "HZ", "yakutia": "R3", "якутия": "R3", "alrosa": "6R", "алроса": "6R", "rusline": "7R", "izhavia": "I8", "ижавиа": "I8", "iraero": "IO", "ираеро": "IO", "ираэро": "IO", "severstal": "D2", "royal flight": "RL", "belavia": "B2", "белавиа": "B2", "air astana": "KC", "flyarystan": "KC", "qazaq air": "IQ", "scat": "DV", "uzbekistan airways": "HY", "узбекистон хаво йуллари": "HY", "somon air": "SZ", "georgian airways": "A9", "azerbaijan airlines": "J2", "azal": "J2", "flyone": "5F", "fly one": "5F", "air moldova": "9U", "ukraine international": "PS", "mau": "PS", "skyup": "PQ", "windrose": "7W", "turkish airlines": "TK", "thy": "TK", "ajet": "VF", "anadolujet": "VF", "pegasus": "PC", "sunexpress": "XQ", "corendon": "XC", "corendon dutch": "CD", "freebird": "FH", "southwind": "2S", "lufthansa": "LH", "lufthansa cityline": "CL", "eurowings": "EW", "discover airlines": "4Y", "swiss": "LX", "edelweiss": "WK", "helvetic": "2L", "austrian": "OS", "brussels airlines": "SN", "air dolomiti": "EN", "air france": "AF", "hop": "A5", "klm": "KL", "klm cityhopper": "WA", "transavia": "HV", "transavia france": "TO", "british airways": "BA", "virgin atlantic": "VS", "jet2": "LS", "tui airways": "BY", "tui fly": "X3", "tuifly": "X3", "tui fly netherlands": "OR", "condor": "DE", "ryanair": "FR", "ryanair uk": "RK", "buzz": "RR", "malta air": "AL", "lauda": "LW", "easyjet": "U2", "easyjet europe": "EC", "wizz air malta": "W4", "wizz air uk": "W9", "wizz air abu dhabi": "5W", "wizz air": "W6", "wizzair": "W6", "vueling": "VY", "iberia express": "I2", "iberia": "IB", "air europa": "UX", "volotea": "V7", "tap air portugal": "TP", "tap portugal": "TP", "finnair": "AY", "sas": "SK", "norwegian": "DY", "norse atlantic": "N0", "icelandair": "FI", "air greenland": "GL", "wideroe": "WF", "atlantic airways": "RC", "aer lingus": "EI", "luxair": "LG", "lot polish": "LO", "lot": "LO", "air baltic": "BT", "airbaltic": "BT", "smartlynx": "6Y", "air serbia": "JU", "croatia airlines": "OU", "smartwings": "QS", "czech airlines": "OK", "aegean": "A3", "sky express": "GQ", "bulgaria air": "FB", "tarom": "RO", "ita airways": "AZ", "alitalia": "AZ", "neos": "NO", "air nostrum": "YW", "binter": "NT", "plus ultra": "PU", "iberojet": "E9", "aeroitalia": "XZ", "cyprus airways": "CY", "enter air": "E4", "bh air": "8H", "emirates": "EK", "qatar airways": "QR", "etihad": "EY", "etihad airways": "EY", "flydubai": "FZ", "air arabia": "G9", "gulf air": "GF", "oman air": "WY", "saudia": "SV", "saudi arabian": "SV", "flynas": "XY", "flyadeal": "F3", "jazeera": "J9", "royal jordanian": "RJ", "middle east airlines": "ME", "egyptair": "MS", "royal air maroc": "AT", "tunisair": "TU", "air algerie": "AH", "nouvelair": "BJ", "el al": "LY", "arkia": "IZ", "israir": "6H", "air china": "CA", "china southern": "CZ", "china eastern": "MU", "hainan": "HU", "hainan airlines": "HU", "хайнань": "HU", "sichuan": "3U", "sichuan airlines": "3U", "сычуань": "3U", "xiamen airlines": "MF", "xiamenair": "MF", "shenzhen airlines": "ZH", "shanghai airlines": "FM", "juneyao": "HO", "spring airlines": "9C", "lucky air": "8L", "capital airlines": "JD", "cathay pacific": "CX", "hong kong airlines": "HX", "hk express": "UO", "china airlines": "CI", "eva air": "BR", "starlux": "JX", "korean air": "KE", "asiana": "OZ", "jeju air": "7C", "jin air": "LJ", "tway": "TW", "t way": "TW", "air busan": "BX", "japan airlines": "JL", "jal": "JL", "all nippon": "NH", "ana": "NH", "peach": "MM", "skymark": "BC", "jetstar japan": "GK", "spring japan": "IJ", "singapore airlines": "SQ", "scoot": "TR", "malaysia airlines": "MH", "airasia x": "D7", "airasia": "AK", "air asia": "AK", "thai airasia x": "XJ", "thai airasia": "FD", "thai air asia": "FD", "thai lion": "SL", "thai airways": "TG", "thai smile": "WE", "bangkok airways": "PG", "nok air": "DD", "vietnam airlines": "VN", "vietjet": "VJ", "bamboo airways": "QH", "garuda": "GA", "lion air": "JT", "batik air": "ID", "citilink": "QG", "philippine airlines": "PR", "cebu pacific": "5J", "royal brunei": "BI", "srilankan": "UL", "air india express": "IX", "air india": "AI", "indigo": "6E", "spicejet": "SG", "vistara": "UK", "akasa": "QP", "pakistan international": "PK", "pia": "PK", "biman": "BG", "nepal airlines": "RA", "drukair": "KB", "qantas": "QF", "jetstar": "JQ", "virgin australia": "VA", "air new zealand": "NZ", "fiji airways": "FJ", "american airlines": "AA", "delta air lines": "DL", "delta": "DL", "united airlines": "UA", "united": "UA", "jetblue": "B6", "southwest": "WN", "alaska airlines": "AS", "spirit": "NK", "frontier": "F9", "hawaiian": "HA", "allegiant": "G4", "air canada": "AC", "westjet": "WS", "porter": "PD", "air transat": "TS", "aeromexico": "AM", "volaris": "Y4", "viva aerobus": "VB", "avianca": "AV", "latam": "LA", "sky airline": "H2", "jetsmart": "JA", "copa": "CM", "aerolineas argentinas": "AR", "gol": "G3", "azul": "AD", "ethiopian": "ET", "kenya airways": "KQ", "south african": "SA", "flysafair": "FA", "rwandair": "WB", "air mauritius": "MK", "corsair": "SS", "air caraibes": "TX", "air austral": "UU" };
+function airlineCode(name, flight, saved) {
     var known = String(saved || "").toUpperCase();
-    if (/^[A-Z0-9]{2}$/.test(known)) return known;
+    if (/^[A-Z0-9]{2}$/.test(known))
+        return known;
     var key = String(name || "").toLowerCase().replace(/ё/g, "е").replace(/[^a-zа-я0-9]+/g, " ").trim();
-    if (AIRLINE_IATA[key]) return AIRLINE_IATA[key];
+    if (AIRLINE_IATA[key])
+        return AIRLINE_IATA[key];
     var names = Object.keys(AIRLINE_IATA), i, best = "", bestLen = 0;
     for (i = 0; i < names.length; i++) {
         var n = names[i];
-        if (!key || n.length < 3) continue;
+        if (!key || n.length < 3)
+            continue;
         if (key.indexOf(n) >= 0 || (n.indexOf(key) >= 0 && key.length > 3)) {
-            if (n.length > bestLen) { best = n; bestLen = n.length; }
+            if (n.length > bestLen) {
+                best = n;
+                bestLen = n.length;
+            }
         }
     }
-    if (best) return AIRLINE_IATA[best];
+    if (best)
+        return AIRLINE_IATA[best];
     var no = String(flight || "").toUpperCase().replace(/\s+/g, "");
     if (/^[A-Z]{3}\d/.test(no))
         return "";
@@ -1678,21 +1689,27 @@ function airlineTitle(name, flight, saved) {
         return written;
     return iataTitle(code) || written || code || "";
 }
-function airlineMark(name, code){
-    if (code) return code;
+function airlineMark(name, code) {
+    if (code)
+        return code;
     var parts = String(name || "").trim().split(/\s+/).filter(Boolean);
-    if (parts.length > 1) return (parts[0][0] + parts[1][0]).toUpperCase();
+    if (parts.length > 1)
+        return (parts[0][0] + parts[1][0]).toUpperCase();
     return String(name || "?").slice(0, 2).toUpperCase();
 }
-function planeKind(model){
+function planeKind(model) {
     var s = String(model || "").toLowerCase();
-    if (/a380|747|ан-124|an-124/.test(s)) return "jumbo";
-    if (/a330|a340|a350|767|777|787|иль?юшин|il-96|ил-96/.test(s)) return "wide";
-    if (/atr|dash|q400|ан-24|an-24|ил-114|il-114|турбовин/.test(s)) return "prop";
-    if (/e1[79]|e190|e195|e175|crj|ssj|superjet|сухой|erj|embraer|rj85|rj100/.test(s)) return "regional";
+    if (/a380|747|ан-124|an-124/.test(s))
+        return "jumbo";
+    if (/a330|a340|a350|767|777|787|иль?юшин|il-96|ил-96/.test(s))
+        return "wide";
+    if (/atr|dash|q400|ан-24|an-24|ил-114|il-114|турбовин/.test(s))
+        return "prop";
+    if (/e1[79]|e190|e195|e175|crj|ssj|superjet|сухой|erj|embraer|rj85|rj100/.test(s))
+        return "regional";
     return "narrow";
 }
-function planeSvg(kind){
+function planeSvg(kind) {
     var d = {
         narrow: "M4 16h34l12-9h8l-5 9h42l10-6h7l-5 6h6v3h-8l5 6h-7l-10-6H53l5 9h-8l-12-9H4a3 3 0 0 1 0-3z",
         wide: "M2 17h40l14-10h9l-6 10h46l12-7h8l-6 7h7v3h-9l6 7h-8l-12-7H59l6 10h-9l-14-10H2a3 3 0 0 1 0-3z",
@@ -1768,7 +1785,10 @@ function paintAirStats(past) {
             timeBlock.classList.toggle("is-off", !counted);
     }
 }
-function fillUpcoming() {
+function fillUpcoming(shown, km) {
+    document.getElementById("glass-count").textContent = String(visited?.length || 0);
+    document.getElementById("glass-routes").textContent = String(shown.length);
+    document.getElementById("glass-km").textContent = Math.round(km).toLocaleString("ru-RU");
     var box = document.getElementById("up-body");
     var count = document.getElementById("up-count");
     if (!box)
@@ -1794,13 +1814,13 @@ function fillUpcoming() {
             if (diff >= 0)
                 days = " · через " + diff + " дн.";
         }
-        return '<div class="up-item" data-trip="' + tp.id + '"><b>' + (tp.title || r.from + " → " + r.to) + '</b><span>' + (d || "") + (r.mode ? " · " + r.mode : "") + days + '</span></div>';
+        return '<div class="up-item" data-trip="' + tp.id + '"><b>' + escLabel(tp.title || r.from + " → " + r.to) + '</b><span>' + (d || "") + (r.mode ? " · " + r.mode : "") + days + '</span></div>';
     }).join("");
 }
 /* init */
-var savedPref = "dark";
+var savedPref = "system";
 try {
-    savedPref = localStorage.getItem("travelek-theme-pref") || localStorage.getItem("travelek-theme") || "dark";
+    savedPref = localStorage.getItem("travelek-theme-pref") || localStorage.getItem("travelek-theme") || "system";
 }
 catch (e) { }
 applyTheme(savedPref);
@@ -2564,6 +2584,13 @@ var addTop = document.getElementById("add-btn");
 if (addTop)
     addTop.onclick = function () { openTripWindow(); };
 document.getElementById("add-btn-2").onclick = function () { openTripWindow(); };
+document.getElementById("glass-add").onclick = () => openTripWindow();
+document.getElementById("glass-countries").onclick = () => document.getElementById("countries-open").click();
+const filtersToggle = document.getElementById("filters-toggle");
+filtersToggle.onclick = () => {
+    const visible = document.getElementById("sheet").classList.toggle("show-filters");
+    filtersToggle.setAttribute("aria-expanded", String(visible));
+};
 var fab = document.getElementById("fab");
 if (fab)
     fab.onclick = function () { openTripWindow(); };
@@ -2618,7 +2645,7 @@ var up = document.getElementById("upcoming");
 if (up) {
     var head = up.querySelector(".up-head");
     if (head)
-        head.addEventListener("click", function () { up.classList.toggle("collapsed"); });
+        head.addEventListener("click", function () { head.setAttribute("aria-expanded", String(!up.classList.toggle("collapsed"))); });
     up.addEventListener("click", function (e) {
         var item = e.target.closest(".up-item");
         if (item && item.getAttribute("data-trip"))
@@ -4591,13 +4618,18 @@ function renderCountryUi() {
         return;
     var shown = {};
     visited.forEach(function (id) { shown[id] = 1; });
-    (visitedRegions || []).forEach(function (id) { var c = countryOfRid(id); if (c)
-        shown[c] = 1; });
+    (visitedRegions || []).forEach(function (id) {
+        var c = countryOfRid(id);
+        if (c)
+            shown[c] = 1;
+    });
     var by = {};
     COUNTRY_LIST.forEach(function (c) { by[c.i] = countryLabel(c); });
     var chipIds = visited.filter(function (id) { return shown[id]; });
-    COUNTRY_LIST.forEach(function (c) { if (shown[c.i] && chipIds.indexOf(c.i) < 0)
-        chipIds.push(c.i); });
+    COUNTRY_LIST.forEach(function (c) {
+        if (shown[c.i] && chipIds.indexOf(c.i) < 0)
+            chipIds.push(c.i);
+    });
     picked.innerHTML = chipIds.map(function (id) {
         return '<button type="button" data-drop="' + id + '">' + (by[id] || id) + " " + icoX() + "</button>";
     }).join("");
@@ -5554,6 +5586,8 @@ function paintSheetList(el, list) {
     var trips = loadTrips().filter(function (tp) {
         if (tab !== "trips" && !tripInTab(tp, tab))
             return false;
+        if ((q || mf || modeFilter !== "all") && !list.some(r => (tp.routes || []).includes(r.id)) && !(q && !mf && modeFilter === "all" && String(tp.title || "").toLowerCase().includes(q)))
+            return false;
         if (yf && yf !== "all" && tripYear(tp, tab) !== yf)
             return false;
         return true;
@@ -5597,7 +5631,7 @@ function paintSheetList(el, list) {
     var loose = tab === "trips" ? "" : looseBlock(tab, list);
     if (!html && !loose) {
         if (!(ROUTES || []).length) {
-            el.innerHTML = '<div class="empty-hero"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/></svg><h3>' + t("Пока нет поездок") + '</h3><p>' + t("Добавьте первый маршрут — самолёт, поезд или авто.") + '</p><button type="button" id="empty-add">' + t("Добавить первую поездку") + '</button></div>';
+            el.innerHTML = '<div class="empty-hero"><h3>' + t("Пока нет поездок") + '</h3><p>' + t("Добавьте первый маршрут — самолёт, поезд или авто.") + '</p><button type="button" id="empty-add">' + t("Добавить первую поездку") + '</button></div>';
         }
         else {
             el.innerHTML = '<div class="empty"><p>' + (tab === "future" ? t("Нет предстоящих маршрутов. Откройте «Прошлые» или добавьте новый.") : (tab === "trips" ? t("Поездок пока нет") : t("В прошлых пока пусто"))) + '</p><button type="button" id="empty-add">' + t("Добавить поездку") + '</button></div>';
@@ -5641,6 +5675,20 @@ function paintSheetList(el, list) {
             catch (e) { }
         });
     });
+    el.querySelectorAll(".edit[data-edit]").forEach(function (btn) {
+        btn.onclick = function (ev) {
+            ev.stopPropagation();
+            ev.preventDefault();
+            openEdit(btn.getAttribute("data-edit"));
+        };
+    });
+    el.querySelectorAll(".row .del[data-del]").forEach(function (btn) {
+        btn.onclick = function (ev) {
+            ev.stopPropagation();
+            ev.preventDefault();
+            deleteRoute(btn.getAttribute("data-del"));
+        };
+    });
     el.querySelectorAll("[data-route-edit]").forEach(function (line) {
         line.onclick = function (ev) {
             if (ev.target.closest("[data-route-del]"))
@@ -5654,20 +5702,6 @@ function paintSheetList(el, list) {
             ev.stopPropagation();
             ev.preventDefault();
             deleteRoute(btn.getAttribute("data-route-del"));
-        };
-    });
-    el.querySelectorAll(".edit[data-edit]").forEach(function (btn) {
-        btn.onclick = function (ev) {
-            ev.stopPropagation();
-            ev.preventDefault();
-            openEdit(btn.getAttribute("data-edit"));
-        };
-    });
-    el.querySelectorAll(".row .del[data-del]").forEach(function (btn) {
-        btn.onclick = function (ev) {
-            ev.stopPropagation();
-            ev.preventDefault();
-            deleteRoute(btn.getAttribute("data-del"));
         };
     });
     el.querySelectorAll("[data-all]").forEach(function (btn) {
@@ -5792,7 +5826,8 @@ function tripPlaces(tp, routes, onlyRoutes) {
 function fmtKm(n) { return n.toLocaleString(currentLang() === "en" ? "en" : "ru-RU"); }
 function statRow(km) {
     function cell(n, label) { return '<div><b>' + fmtKm(n) + '</b><span>' + label + '</span></div>'; }
-    return '<div class="f-kms">' + cell(km.plane, t("самолет, км")) + cell(km.train, t("поезд, км")) + cell(km.car, t("авто, км")) + '</div>';
+    const values = [km.plane && cell(km.plane, t("самолет, км")), km.train && cell(km.train, t("поезд, км")), km.car && cell(km.car, t("авто, км"))].filter(Boolean);
+    return values.length ? '<div class="f-kms">' + values.join("") + '</div>' : "";
 }
 function countriesBlock(countries, regions, expanded) {
     var groups = {}, order = [], i, id, g, rid, cid;
@@ -5839,11 +5874,19 @@ function countriesBlock(countries, regions, expanded) {
     }
     return { html: html, n: order.length };
 }
+function tripCover(tp, routes) {
+    const title = tp.title || "";
+    if (tp.countries?.includes("IT") || /италия|венец|italy|venice/i.test(title))
+        return "venice";
+    if (tp.countries?.includes("CN") || /китай|шанхай|china|shanghai/i.test(title))
+        return "shanghai";
+    return routes.some(r => r.mode === "plane") ? "flight" : "land";
+}
 function tripCard(tp, tab) {
     var routes = tripRoutesFor(tp, tab).slice().sort(cmpDate);
     var places = tripPlaces(tp, routes, tab === "past" || tab === "future");
     var block = countriesBlock(places.countries, places.regions, !!cardMore[tp.id]);
-    return '<article class="f-card' + (selectedTripId === tp.id ? " on" : "") + '" data-card="' + tp.id + '"><h4 data-trip-edit="' + tp.id + '">' + escLabel(tp.title || t("Поездка")) + '</h4>' + routes.map(routeText).join("") + statRow(kmOf(routes)) + '<div class="f-count">' + block.n + " " + t("стран") + '</div>' + block.html + '<button type="button" class="more-link" data-show="' + tp.id + '">' + t("Показать") + '</button></article>';
+    return '<article class="f-card' + (selectedTripId === tp.id ? " on" : "") + '" data-card="' + escLabel(tp.id) + '"><div aria-hidden="true" class="journey-cover ' + tripCover(tp, routes) + '"></div><h4 data-trip-edit="' + tp.id + '">' + escLabel(tp.title || t("Поездка")) + '</h4>' + routes.map(routeText).join("") + statRow(kmOf(routes)) + block.html + '<button type="button" class="more-link" data-show="' + tp.id + '">' + t("Показать") + '</button></article>';
 }
 function looseBlock(tab, list) {
     var used = usedRouteIds(), routes = [], i, tripCountries = {}, countries = [], regions = [], seen = {};
@@ -5869,7 +5912,7 @@ function looseBlock(tab, list) {
     if (!routes.length && !countries.length)
         return "";
     var block = countriesBlock(countries, regions, !!cardMore.loose);
-    return '<article class="f-card" data-card="loose"><h4>' + t("Вне поездок") + '</h4>' + statRow(kmOf(routes)) + '<div class="f-count">' + block.n + " " + t("стран") + '</div>' + block.html + '</article>';
+    return '<article class="f-card" data-card="loose"><h4>' + t("Вне поездок") + '</h4>' + statRow(kmOf(routes)) + block.html + '</article>';
 }
 var tw = { id: null, title: "", routes: [], countries: [], regions: [], focus: "" };
 function closeTripWindow() {
@@ -6621,9 +6664,7 @@ function fillMissingAir(routes) {
     });
 }
 function enrichFlight(trip) {
-    return fillFlightFacts(trip).then(function (ready) {
-        return enrichFlightRest(ready);
-    });
+    return fillFlightFacts(trip).then(function (ready) { return enrichFlightRest(ready); });
 }
 function enrichFlightRest(trip) {
     if (!adsbWanted(trip))
@@ -6703,8 +6744,7 @@ function bindTripWindow() {
         if (n === 2) {
             if (typeof updateLabels === "function")
                 updateLabels();
-            var plane = mode === "plane";
-            var train = mode === "train";
+            var plane = mode === "plane", train = mode === "train";
             var flightLabel = document.getElementById("tw-flight-label");
             var flightInput = document.getElementById("tw-flight");
             var find = document.getElementById("tw-find-flight");
@@ -6774,12 +6814,8 @@ function bindTripWindow() {
         nextBtn.onclick = function () {
             var cur = window.__twStep || 1;
             if (cur === 2) {
-                addDraftRoute().then(function (ok) {
-                    if (!ok)
-                        return;
-                    paintTripWindow();
-                    showTwStep(3);
-                });
+                addDraftRoute().then(function (ok) { if (!ok)
+                    return; paintTripWindow(); showTwStep(3); });
                 return;
             }
             showTwStep(cur + 1);
@@ -6887,11 +6923,11 @@ function bindTripWindow() {
             formStop("Укажите дату обратно");
             return Promise.resolve(false);
         }
-    function pushOne(m) {
-        tw.routes = tw.routes.filter(function (x) { return x.id !== m.id; });
-        tw.routes.push(m);
-        absorbRoute(m);
-    }
+        function pushOne(m) {
+            tw.routes = tw.routes.filter(function (x) { return x.id !== m.id; });
+            tw.routes.push(m);
+            absorbRoute(m);
+        }
         function clearFields() {
             if (fromEl)
                 fromEl.value = "";
@@ -7085,12 +7121,11 @@ bindTripWindow();
             window.__paintAccounts();
     }
     function fillAccount() {
-        paintAccounts();
         if (window.__ensureOwner)
             window.__ensureOwner();
         var me = window.__TRAVELEK_ME || {};
         var loginNow = String(me.login || me.email || me.name || "").toLowerCase().replace(/@travelek\.app$/, "");
-        var adminOk = me.role === "admin" || loginNow === "admin" || String(me.name || "").toLowerCase() === "admin";
+        var adminOk = me.role === "admin" || loginNow === "admin";
         if (!adminOk) {
             try {
                 var stored = JSON.parse(localStorage.getItem("travelek-users") || "[]");
@@ -7107,13 +7142,13 @@ bindTripWindow();
         }
         var usersBox = document.getElementById("users-box");
         if (usersBox)
-            usersBox.style.display = "block";
+            usersBox.style.display = adminOk ? "block" : "none";
         var aeroBox = document.getElementById("admin-aero");
         if (aeroBox)
             aeroBox.hidden = !adminOk;
         var accountsCard = document.getElementById("accounts-card");
         if (accountsCard)
-            accountsCard.style.display = "block";
+            accountsCard.style.display = adminOk ? "block" : "none";
         var openAcc = document.getElementById("open-accounts");
         if (openAcc)
             openAcc.style.display = "flex";
@@ -7123,7 +7158,8 @@ bindTripWindow();
         var who = document.getElementById("account-who");
         if (who)
             who.textContent = (me.role === "admin" ? t("Администратор") : t("Пользователь")) + (me.email ? (" · " + String(me.email).replace(/@travelek\.app$/, "")) : "");
-        paintAccounts();
+        if (adminOk)
+            paintAccounts();
         var nowLine = document.getElementById("acc-pass-now");
         if (nowLine && nowLine.closest(".passline"))
             nowLine.closest(".passline").hidden = me.role === "admin";

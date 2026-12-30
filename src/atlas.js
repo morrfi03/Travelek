@@ -1,5 +1,5 @@
-import { ATLAS_G as G } from "../geo/atlas-data.js?v=97";
-import { countriesToPaint, regionMatches } from "./visit.js?v=98";
+import { ATLAS_G as G } from "../geo/atlas-data.js?v=131";
+import { countriesToPaint, regionMatches } from "./visit.js?v=131";
 var api = (function () {
     var PI = Math.PI, D2R = PI / 18000; // координаты хранятся в сотых долях градуса
     var $ = function (id) { return document.getElementById(id); };
@@ -443,20 +443,24 @@ var api = (function () {
     var dnrlEnts = null, newRegEnts = null;
     function entsNamed(names) {
         var out = [], ei, e;
-        if (!byLayer || !byLayer.R) return out;
+        if (!byLayer || !byLayer.R)
+            return out;
         for (ei = 0; ei < byLayer.R.length; ei++) {
             e = ents[byLayer.R[ei]];
-            if (names[e.name]) out.push(e);
+            if (names[e.name])
+                out.push(e);
         }
         return out;
     }
     function hideReps() {
-        if (dnrlEnts) return dnrlEnts;
+        if (dnrlEnts)
+            return dnrlEnts;
         dnrlEnts = entsNamed({ "Донецкая Народная Республика": 1, "Луганская Народная Республика": 1 });
         return dnrlEnts;
     }
     function frontierReps() {
-        if (newRegEnts) return newRegEnts;
+        if (newRegEnts)
+            return newRegEnts;
         newRegEnts = entsNamed({
             "Донецкая Народная Республика": 1,
             "Луганская Народная Республика": 1,
@@ -469,19 +473,28 @@ var api = (function () {
     }
     function inList(list, lng, lat) {
         var lo = lng * 100, la = lat * 100, i;
-        for (i = 0; i < list.length; i++) if (inside(list[i], lo, la)) return true;
+        for (i = 0; i < list.length; i++)
+            if (inside(list[i], lo, la))
+                return true;
         return false;
     }
     function inCountryDeg(iso, lng, lat) {
         var rings = countryRings(iso), r, ring, i, j, inn, xi, yi, xj, yj;
         for (r = 0; r < rings.length; r++) {
-            ring = rings[r]; inn = false; j = ring.length - 1;
+            ring = rings[r];
+            inn = false;
+            j = ring.length - 1;
             for (i = 0; i < ring.length; i++) {
-                xi = ring[i][0]; yi = ring[i][1]; xj = ring[j][0]; yj = ring[j][1];
-                if ((yi > lat) !== (yj > lat) && lng < (xj - xi) * (lat - yi) / ((yj - yi) || 1e-12) + xi) inn = !inn;
+                xi = ring[i][0];
+                yi = ring[i][1];
+                xj = ring[j][0];
+                yj = ring[j][1];
+                if ((yi > lat) !== (yj > lat) && lng < (xj - xi) * (lat - yi) / ((yj - yi) || 1e-12) + xi)
+                    inn = !inn;
                 j = i;
             }
-            if (inn) return true;
+            if (inn)
+                return true;
         }
         return false;
     }
@@ -489,32 +502,56 @@ var api = (function () {
         var list = hideReps(), mx = (lng + lng2) / 2, my = (lat + lat2) / 2;
         var dx = lng2 - lng, dy = lat2 - lat, len = Math.hypot(dx, dy) || 1e-9;
         var ox = -dy / len * 0.12, oy = dx / len * 0.12;
-        if (inList(list, mx + ox, my + oy) && inList(list, mx - ox, my - oy)) return true;
-        if (inCountryDeg("UA", mx + ox, my + oy) || inCountryDeg("UA", mx - ox, my - oy)) return false;
+        if (inList(list, mx + ox, my + oy) && inList(list, mx - ox, my - oy))
+            return true;
+        if (inCountryDeg("UA", mx + ox, my + oy) || inCountryDeg("UA", mx - ox, my - oy))
+            return false;
         return inList(list, mx, my);
     }
     function strokeRuUaFrontier(ctx, projectPt) {
         var reps = frontierReps(), ei, e, r, s, n, j, a, b, lng1, lat1, lng2, lat2, mx, my, dx, dy, len, ox, oy, outLng, outLat, q1, q2, drew = false;
-        if (!reps.length) return false;
+        if (!reps.length)
+            return false;
         ctx.beginPath();
         for (ei = 0; ei < reps.length; ei++) {
             e = reps[ei];
             for (r = e.r0; r < e.r1; r++) {
-                if (rHole[r]) continue;
-                s = rStart[r]; n = rLen[r];
+                if (rHole[r])
+                    continue;
+                s = rStart[r];
+                n = rLen[r];
                 for (j = 0; j < n; j++) {
-                    a = s + j; b = s + ((j + 1) % n);
-                    lng1 = LX[a] / 100; lat1 = LY[a] / 100; lng2 = LX[b] / 100; lat2 = LY[b] / 100;
-                    mx = (lng1 + lng2) / 2; my = (lat1 + lat2) / 2;
-                    dx = lng2 - lng1; dy = lat2 - lat1; len = Math.hypot(dx, dy) || 1e-9;
-                    ox = -dy / len * 0.1; oy = dx / len * 0.1;
-                    if (inList(reps, mx + ox, my + oy) && inList(reps, mx - ox, my - oy)) continue;
-                    if (inList(reps, mx + ox, my + oy)) { outLng = mx - ox; outLat = my - oy; }
-                    else { outLng = mx + ox; outLat = my + oy; }
-                    if (inList(reps, outLng, outLat) || !inCountryDeg("UA", outLng, outLat)) continue;
-                    q1 = projectPt(lng1, lat1); q2 = projectPt(lng2, lat2);
-                    if (!q1 || !q2) continue;
-                    ctx.moveTo(q1[0], q1[1]); ctx.lineTo(q2[0], q2[1]);
+                    a = s + j;
+                    b = s + ((j + 1) % n);
+                    lng1 = LX[a] / 100;
+                    lat1 = LY[a] / 100;
+                    lng2 = LX[b] / 100;
+                    lat2 = LY[b] / 100;
+                    mx = (lng1 + lng2) / 2;
+                    my = (lat1 + lat2) / 2;
+                    dx = lng2 - lng1;
+                    dy = lat2 - lat1;
+                    len = Math.hypot(dx, dy) || 1e-9;
+                    ox = -dy / len * 0.1;
+                    oy = dx / len * 0.1;
+                    if (inList(reps, mx + ox, my + oy) && inList(reps, mx - ox, my - oy))
+                        continue;
+                    if (inList(reps, mx + ox, my + oy)) {
+                        outLng = mx - ox;
+                        outLat = my - oy;
+                    }
+                    else {
+                        outLng = mx + ox;
+                        outLat = my + oy;
+                    }
+                    if (inList(reps, outLng, outLat) || !inCountryDeg("UA", outLng, outLat))
+                        continue;
+                    q1 = projectPt(lng1, lat1);
+                    q2 = projectPt(lng2, lat2);
+                    if (!q1 || !q2)
+                        continue;
+                    ctx.moveTo(q1[0], q1[1]);
+                    ctx.lineTo(q2[0], q2[1]);
                     drew = true;
                 }
             }
@@ -1089,8 +1126,7 @@ var api = (function () {
         }
         function resize() {
             var r = box.getBoundingClientRect();
-            var nw = Math.max(200, r.width), nh = Math.max(100, r.height);
-            var nd = window.devicePixelRatio || 1;
+            var nw = Math.max(200, r.width), nh = Math.max(100, r.height), nd = (window.devicePixelRatio || 1);
             nd = nw * nh > 900000 ? Math.min(nd, 1.25) : Math.min(nd, 1.5);
             var pw = Math.round(nw * nd), ph = Math.round(nh * nd);
             if (cw === nw && ch === nh && dpr === nd && cv.width === pw && cv.height === ph)
@@ -1847,8 +1883,7 @@ var api = (function () {
         var gSphere = document.createElement("canvas"), gsx = gSphere.getContext("2d"), gSphereOk = false, sphereKey = "";
         function resize() {
             var r = box.getBoundingClientRect();
-            var nw = Math.max(200, r.width), nh = Math.max(200, r.height);
-            var nd = window.devicePixelRatio || 1;
+            var nw = Math.max(200, r.width), nh = Math.max(200, r.height), nd = (window.devicePixelRatio || 1);
             nd = nw * nh > 900000 ? Math.min(nd, 1.25) : Math.min(nd, 1.5);
             var pw = Math.round(nw * nd), ph = Math.round(nh * nd);
             if (cw === nw && ch === nh && dpr === nd && cv.width === pw && cv.height === ph)
@@ -2336,13 +2371,15 @@ var api = (function () {
                     ctx.fill("evenodd");
                 });
             });
+            /* country borders only on globe — thin */
             ctx.lineWidth = 1.1;
             ctx.strokeStyle = "rgba(30,22,10,.55)";
             ctx.lineJoin = "round";
             if (strokeRuUaFrontier(ctx, function (lng, lat) {
                 var lo = lng * PI / 180, la = lat * PI / 180, X = Math.cos(la) * Math.sin(lo), Y = Math.sin(la), Z = Math.cos(la) * Math.cos(lo);
                 var x1 = X * cl - Z * sl, zz = X * sl + Z * cl, y2 = Y * cp - zz * sp, zc = Y * sp + zz * cp;
-                if (zc <= 0.02) return null;
+                if (zc <= 0.02)
+                    return null;
                 return [cx + R * x1, cy - R * y2];
             }))
                 ctx.stroke();
@@ -3005,10 +3042,8 @@ var api = (function () {
                 return;
             markR[id] = 1;
         });
-        skipList.forEach(function (id) {
-            if (id)
-                skipR[id] = 1;
-        });
+        skipList.forEach(function (id) { if (id)
+            skipR[id] = 1; });
         stampIso();
         rebuildWash();
         refreshMarks();

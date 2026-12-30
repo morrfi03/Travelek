@@ -1,7 +1,7 @@
-import { STATIONS, densify, hav, shipCoords } from "./catalog.js?v=98";
-import { ROUTES, bindRail, place } from "./cloud.js?v=109";
-import { datedPast, isFuture } from "./when.js?v=97";
-import { ui } from "./screen.js?v=97";
+import { STATIONS, densify, hav, shipCoords } from "./catalog.js?v=131";
+import { ROUTES, bindRail, place } from "./cloud.js?v=131";
+import { datedPast, isFuture } from "./when.js?v=131";
+import { ui } from "./screen.js?v=131";
 export { datedPast, isFuture };
 /* geometry */
 function flightArc(a, b, n) {
@@ -694,8 +694,6 @@ function routeSmart(a, b, depth, cb) {
         return;
     }
     fetchOsrm(a, b, function (coords) {
-        /* A failed long request used to split at the geodesic middle.
-           Moscow–Beijing landed on Novosibirsk and drew a corner there. */
         if (!coords || coords.length < 2 || (d > 80 && coords.length < 4) || hasLongChord(coords, Math.max(120, d * 0.72))) {
             cb(null);
             return;

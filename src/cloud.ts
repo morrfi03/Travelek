@@ -151,30 +151,6 @@ wipeRoutesOnce();
     snap[id]=JSON.parse(JSON.stringify(pack));
     saveVault(snap);
   }
-  function adoptDiary(ownerId){
-    var snap=vault();
-    if(routeCount(snap[ownerId])>0) return snap[ownerId];
-    var list=users(), i, id, n, best=null, bestN=0, filled=0;
-    var myLogin="", same=null, sameN=0;
-    for(i=0;i<list.length;i++) if(list[i] && list[i].id===ownerId) myLogin=String(list[i].login||"").toLowerCase();
-    for(id in snap){
-      if(!Object.prototype.hasOwnProperty.call(snap, id) || id===ownerId) continue;
-      n=routeCount(snap[id]);
-      if(n<=0) continue;
-      filled++;
-      if(n>bestN){ bestN=n; best=snap[id]; }
-      for(i=0;i<list.length;i++){
-        if(list[i] && list[i].id===id && myLogin && String(list[i].login||"").toLowerCase()===myLogin && n>sameN){
-          sameN=n; same=snap[id];
-        }
-      }
-    }
-    if(!same && filled===1) same=best;
-    if(!same) return snap[ownerId]||null;
-    snap[ownerId]=JSON.parse(JSON.stringify(same));
-    saveVault(snap);
-    return snap[ownerId];
-  }
   function deletedIds(){ var d=read(DEL, []); return Array.isArray(d)?d:[]; }
   function rememberDeleted(ids){
     var d=deletedIds(), i;
@@ -508,7 +484,7 @@ wipeRoutesOnce();
   }
   var all=vault();
   var pack=all[packOwner]||null;
-  if(packOwner===me.id && routeCount(pack)===0) pack=adoptDiary(me.id);
+  // Never infer ownership of a different diary from its route count.
   apply(pack||null);
   window.__TRAVELEK_ME={id:me.id, email:me.login, name:me.name, role:me.role, mustChange:!!me.mustChange};
   window.__TRAVELEK_SEED=false;
@@ -1148,7 +1124,7 @@ function loadWorldPlacesMain(){
       }
     }
     setTimeout(step, 0);
-  }).catch(function(){ WORLD.loading=false; });
+  }).catch(function(){ WORLD.loading=false; if(window.__reportClient) window.__reportClient("places","places.json не открылся"); });
 }
 export function loadWorldPlaces(){
   if(WORLD.loading || WORLD.ready) return;

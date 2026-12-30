@@ -1,8 +1,8 @@
-import { AIRPORTS, CITIES, STATIONS, flightAllowed } from "./catalog.js?v=98";
-import { nameHas, norm } from "./text.js?v=97";
-import { WORLD } from "./world.js?v=97";
-import { ui } from "./screen.js?v=97";
-import { mergeUsers, nickIsAdmin, preferPack, readStoreDocument, repairVlad } from "./store.js?v=100";
+import { AIRPORTS, CITIES, STATIONS, flightAllowed } from "./catalog.js?v=131";
+import { nameHas, norm } from "./text.js?v=131";
+import { WORLD } from "./world.js?v=131";
+import { ui } from "./screen.js?v=131";
+import { mergeUsers, nickIsAdmin, preferPack, readStoreDocument, repairVlad } from "./store.js?v=131";
 export { nameHas, norm, WORLD };
 "use strict";
 export function safeSetItem(key, val) {
@@ -34,15 +34,13 @@ function stampDiaryRev() {
         if (!vault || typeof vault !== "object" || Array.isArray(vault))
             vault = {};
         var prev = vault[me.id];
-        function nRaw(raw) {
-            try {
-                var a = JSON.parse(raw || "[]");
-                return Array.isArray(a) ? a.length : 0;
-            }
-            catch (e) {
-                return 0;
-            }
+        function nRaw(raw) { try {
+            var a = JSON.parse(raw || "[]");
+            return Array.isArray(a) ? a.length : 0;
         }
+        catch (e) {
+            return 0;
+        } }
         if (prev && !window.__TRAVELEK_DIARY_READY && nRaw(pack["travelek-extra"]) < nRaw(prev["travelek-extra"]))
             return;
         vault[me.id] = pack;
@@ -247,41 +245,6 @@ wipeRoutesOnce();
             return;
         snap[id] = JSON.parse(JSON.stringify(pack));
         saveVault(snap);
-    }
-    function adoptDiary(ownerId) {
-        var snap = vault();
-        if (routeCount(snap[ownerId]) > 0)
-            return snap[ownerId];
-        var list = users(), i, id, n, best = null, bestN = 0, filled = 0;
-        var myLogin = "", same = null, sameN = 0;
-        for (i = 0; i < list.length; i++)
-            if (list[i] && list[i].id === ownerId)
-                myLogin = String(list[i].login || "").toLowerCase();
-        for (id in snap) {
-            if (!Object.prototype.hasOwnProperty.call(snap, id) || id === ownerId)
-                continue;
-            n = routeCount(snap[id]);
-            if (n <= 0)
-                continue;
-            filled++;
-            if (n > bestN) {
-                bestN = n;
-                best = snap[id];
-            }
-            for (i = 0; i < list.length; i++) {
-                if (list[i] && list[i].id === id && myLogin && String(list[i].login || "").toLowerCase() === myLogin && n > sameN) {
-                    sameN = n;
-                    same = snap[id];
-                }
-            }
-        }
-        if (!same && filled === 1)
-            same = best;
-        if (!same)
-            return snap[ownerId] || null;
-        snap[ownerId] = JSON.parse(JSON.stringify(same));
-        saveVault(snap);
-        return snap[ownerId];
     }
     function deletedIds() { var d = read(DEL, []); return Array.isArray(d) ? d : []; }
     function rememberDeleted(ids) {
@@ -530,16 +493,14 @@ wipeRoutesOnce();
                     return saveStoreNow();
             });
         }).catch(function () { }).then(function () {
-        window.__TRAVELEK_STORE_READY = true;
-        if (window.__TRAVELEK_POLL)
-            return;
-        window.__TRAVELEK_POLL = setInterval(pullRemote, 8000);
-        document.addEventListener("visibilitychange", function () {
-            if (!document.hidden)
-                pullRemote();
+            window.__TRAVELEK_STORE_READY = true;
+            if (window.__TRAVELEK_POLL)
+                return;
+            window.__TRAVELEK_POLL = setInterval(pullRemote, 8000);
+            document.addEventListener("visibilitychange", function () { if (!document.hidden)
+                pullRemote(); });
+            window.addEventListener("online", pullRemote);
         });
-        window.addEventListener("online", pullRemote);
-    });
         return storePromise;
     }
     function apply(pack) {
@@ -754,8 +715,7 @@ wipeRoutesOnce();
     }
     var all = vault();
     var pack = all[packOwner] || null;
-    if (packOwner === me.id && routeCount(pack) === 0)
-        pack = adoptDiary(me.id);
+    // Never infer ownership of a different diary from its route count.
     apply(pack || null);
     window.__TRAVELEK_ME = { id: me.id, email: me.login, name: me.name, role: me.role, mustChange: !!me.mustChange };
     window.__TRAVELEK_SEED = false;
@@ -1601,11 +1561,8 @@ function loadWorldPlacesMain() {
             }
         }
         setTimeout(step, 0);
-    }).catch(function () {
-        WORLD.loading = false;
-        if (window.__reportClient)
-            window.__reportClient("places", "places.json не открылся");
-    });
+    }).catch(function () { WORLD.loading = false; if (window.__reportClient)
+        window.__reportClient("places", "places.json не открылся"); });
 }
 export function loadWorldPlaces() {
     if (WORLD.loading || WORLD.ready)

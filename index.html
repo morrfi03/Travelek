@@ -3,12 +3,12 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
 <meta http-equiv="Pragma" content="no-cache" /><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>ТравелЕк</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="modulepreload" href="src/main.js?v=130">
-<link rel="modulepreload" href="src/app.js?v=130">
-<link rel="modulepreload" href="src/roads.js?v=106">
-<link rel="modulepreload" href="src/cloud.js?v=109">
-<link rel="modulepreload" href="src/atlas.js?v=110">
-<link rel="modulepreload" href="geo/atlas-data.js?v=97">
+<link rel="modulepreload" href="src/main.js?v=131">
+<link rel="modulepreload" href="src/app.js?v=131">
+<link rel="modulepreload" href="src/roads.js?v=131">
+<link rel="modulepreload" href="src/cloud.js?v=131">
+<link rel="modulepreload" href="src/atlas.js?v=131">
+<link rel="modulepreload" href="geo/atlas-data.js?v=131">
 <style>
 @font-face{font-family:Manrope;src:url("geo/fonts/manrope-cyr.woff2") format("woff2");font-weight:400 800;font-style:normal;font-display:swap;unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
 @font-face{font-family:Manrope;src:url("geo/fonts/manrope-lat.woff2") format("woff2");font-weight:400 800;font-style:normal;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+2000-206F,U+20AC,U+2122}
@@ -1251,7 +1251,6 @@ body:not([data-section="diary"]) #diary-find{display:none}
   body[data-section="stats"] #stats-grid{display:none!important}
 }
 
-body[data-section="diary"] .tab[data-tab="future"]{display:none}
 body[data-section="diary"] #sheet{bottom:var(--dock-h)}
 body[data-section="diary"] #sheet .tabs,
 body[data-section="diary"] #sheet #list,
@@ -1683,6 +1682,7 @@ input,select,textarea{font-size:16px!important}
 #tw-flight[hidden],#tw-flight-label[hidden],#tw-find-flight[hidden],#tw-back[hidden],#tw-next[hidden],#tw-date-back[hidden],#tw-delete[hidden],#tw-pick-from[hidden],#tw-pick-to[hidden]{display:none!important}
 .panel-x .ico,.tw-picked .ico,#country-picked .ico,#country-list .ico,#region-list .ico,#tw-regions .ico{width:16px;height:16px;display:inline-block;vertical-align:middle}
 </style>
+<link rel="stylesheet" href="src/glass.css?v=131">
 </head>
 <body>
 <div id="boot-screen"><div class="mark"><svg viewBox="0 0 48 48"><path d="M42 22L26 14V8a2 2 0 00-4 0v6L6 22v3l16-4v9l-4 3v3l6-2 6 2v-3l-4-3v-9l16 4v-3z"/></svg></div><div class="name">ТравелЕк</div><div class="sub">Загрузка карты и маршрутов</div><div class="track"><i></i></div></div>
@@ -1690,16 +1690,22 @@ input,select,textarea{font-size:16px!important}
 
 <nav id="dock" aria-label="Разделы">
   <div class="dock-brand"><i><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 11c3-6 7-6 10-2" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/><circle cx="3" cy="11" r="1.3" fill="#fff"/><circle cx="13" cy="9" r="1.3" fill="#fff"/></svg></i>ТравелЕк</div>
-  <button type="button" data-section="map" class="on"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c2.5 2.4 2.5 13.6 0 16M12 4c-2.5 2.4-2.5 13.6 0 16"/></svg><span>Карта</span></button>
-  <button type="button" data-section="diary"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M7 4h10v16H7z"/><path d="M9 8h6M9 12h6M9 16h4"/></svg><span>Дневник</span></button>
-  <button type="button" data-section="stats"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 19V10M12 19V5M19 19v-7" stroke-linecap="round"/></svg><span>Статистика</span></button>
-  <button type="button" data-section="settings"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4"/></svg><span>Настройки</span></button>
+  <button type="button" data-section="map" class="on"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c2.5 2.4 2.5 13.6 0 16M12 4c-2.5 2.4-2.5 13.6 0 16"/></svg><span data-i18n="Карта">Карта</span></button>
+  <button type="button" data-section="diary"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M7 4h10v16H7z"/><path d="M9 8h6M9 12h6M9 16h4"/></svg><span data-i18n="Дневник">Дневник</span></button>
+  <button type="button" data-section="stats"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 19V10M12 19V5M19 19v-7" stroke-linecap="round"/></svg><span data-i18n="Статистика">Статистика</span></button>
+  <button type="button" data-section="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 21a8 7 0 0 1 16 0Z"/></svg><span data-i18n="Профиль">Профиль</span></button>
   <button type="button" id="dock-more" aria-expanded="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="6" cy="12" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/><circle cx="18" cy="12" r="1.2" fill="currentColor"/></svg><span>Ещё</span></button>
 </nav>
 
-<button type="button" class="icon-btn" id="fab" data-i18n-title="Добавить поездку" aria-label="Добавить поездку"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></button>
+
 <div id="upcoming" class="collapsed">
-  <div class="up-head"><b>Предстоящие</b><span id="up-count">0</span></div>
+  <div class="glass-header"><h2 data-i18n="Моя карта">Моя карта</h2><button type="button" class="icon-btn" id="fab" data-i18n-title="Добавить поездку" aria-label="Добавить поездку"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></button></div>
+  <div class="glass-metrics">
+    <button id="glass-countries" type="button"><b id="glass-count">0</b><span data-i18n="Страны">Страны</span></button>
+    <div><b id="glass-routes">0</b><span data-i18n="Маршруты">Маршруты</span></div>
+    <div><b id="glass-km">0</b><span data-i18n="км">км</span></div>
+  </div>
+  <button type="button" class="up-head" aria-controls="up-body" aria-expanded="false"><b data-i18n="Предстоящие">Предстоящие</b><span id="up-count">0</span></button>
   <div class="up-body" id="up-body"></div>
 </div>
 <div id="dock-pop" hidden>
@@ -1728,7 +1734,7 @@ input,select,textarea{font-size:16px!important}
       </div>
     </div>
     <button type="submit" id="file-login-go" data-i18n="Войти" disabled>Войти</button>
-    <p class="ver-foot">Версия 0.0.39</p>
+    <p class="ver-foot">Версия 0.0.40</p>
   </form>
 </div>
 <div id="map"></div>
@@ -1762,12 +1768,14 @@ input,select,textarea{font-size:16px!important}
 <div class="sheet mid" id="sheet">
   <div class="handle-wrap" id="handle-wrap"><div class="handle"></div></div>
   <div class="sheet-head">
-  <h2 class="sheet-title">Дневник</h2>
+  <h2 class="sheet-title" data-i18n="Дневник">Дневник</h2>
   <div class="tabs">
-    <button type="button" class="tab on" data-tab="future" data-i18n="Будущие">Будущие</button>
     <button type="button" class="tab" data-tab="past" data-i18n="Прошлые">Прошлые</button>
+    <button type="button" class="tab on" data-tab="future" data-i18n="Будущие">Будущие</button>
   </div>
   <div class="sheet-tools">
+    <button type="button" id="filters-toggle" aria-label="Фильтры" aria-controls="diary-tools" aria-expanded="false"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 6h4m4 0h10M3 12h10m4 0h4M3 18h5m4 0h9"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="10" cy="18" r="2"/></svg></button>
+    <button type="button" id="glass-add" aria-label="Добавить поездку" data-i18n-title="Добавить поездку">+</button>
     <button type="button" id="settings-btn" title="Настройки" data-i18n-title="Настройки" aria-label="Настройки">
       <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3v2.2M12 18.8V21M3 12h2.2M18.8 12H21M5.6 5.6l1.6 1.6M16.8 16.8l1.6 1.6M18.4 5.6l-1.6 1.6M7.2 16.8l-1.6 1.6"/></svg>
     </button>
@@ -1786,7 +1794,7 @@ input,select,textarea{font-size:16px!important}
     <div class="stat"><div><b id="s-future">0</b><span>будущих</span></div></div>
     <div class="stat"><div><b id="s-routes">0</b><span>маршрутов</span></div></div>
   </div>
-  
+
 <div id="analytics">
   <div id="stats-empty" class="empty-hero" hidden>
     <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/></svg>
@@ -1924,9 +1932,10 @@ input,select,textarea{font-size:16px!important}
 
 <div id="settings-panel">
   <div class="panel-head">
-    <b data-i18n="Настройки">Настройки</b>
+    <b data-i18n="Профиль">Профиль</b>
     <button type="button" id="set-close" class="panel-x icon-btn" data-i18n-title="Закрыть" aria-label="Закрыть"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></button>
   </div>
+  <button type="button" id="set-account"><span data-i18n="Аккаунт">Аккаунт</span> ›</button>
   <div class="navy-card">
   <label style="display:block;font-size:12px;color:var(--muted)" data-i18n="Тема">Тема</label>
   <div class="row2 theme-row">
@@ -1938,7 +1947,7 @@ input,select,textarea{font-size:16px!important}
   <div class="row2 theme-row lang-row" id="lang-switch">
     <button type="button" data-lang="ru">Русский</button>
     <button type="button" data-lang="en">English</button>
-    <button type="button" data-lang="zh">中文</button>
+    <button type="button" data-lang="zh" aria-label="Chinese">ZH</button>
   </div>
   <div class="map-switch" id="map-switch" role="group" aria-label="Карта или глобус" data-i18n-title="Карта или глобус">
     <span class="knob" aria-hidden="true"></span>
@@ -1946,13 +1955,13 @@ input,select,textarea{font-size:16px!important}
     <button type="button" data-view="globe" aria-pressed="false" data-i18n="Глобус">Глобус</button>
   </div>
   </div>
-  <button type="button" id="set-account">Аккаунт</button>
+
   <button type="button" id="set-reset" style="margin-top:8px;background:rgba(220,60,60,.2);color:#f0a8a8" data-i18n="Сбросить мои маршруты">Сбросить мои маршруты</button>
   <p style="font-size:11px;color:var(--muted);margin-top:4px" data-i18n="Сброс — двойным нажатием.">Сброс — двойным нажатием.</p>
   <button type="button" class="legal-link" data-legal="terms" style="margin-top:12px;text-align:left" data-i18n="Пользовательское соглашение">Пользовательское соглашение</button>
   <button type="button" class="legal-link" data-legal="privacy" style="text-align:left" data-i18n="Обработка персональных данных">Обработка персональных данных</button>
   <button type="button" id="set-save" style="margin-top:8px" data-i18n="Сохранить настройки">Сохранить настройки</button>
-  <p class="ver-foot">Версия 0.0.39</p>
+  <p class="ver-foot">Версия 0.0.40</p>
 </div>
 <div id="account-panel">
   <div class="panel-head">
@@ -2120,7 +2129,11 @@ input,select,textarea{font-size:16px!important}
     var nodes=document.querySelectorAll("#dock [data-section], #dock-pop [data-section]");
     var i;
     var extra=name==="stats"||name==="catalog"||name==="settings";
-    for(i=0;i<nodes.length;i++) nodes[i].classList.toggle("on", nodes[i].getAttribute("data-section")===name);
+    for(i=0;i<nodes.length;i++){
+      var active=nodes[i].getAttribute("data-section")===name;
+      nodes[i].classList.toggle("on",active);
+      nodes[i].setAttribute("aria-current",active?"page":"false");
+    }
     var more=document.getElementById("dock-more");
     if(more) more.classList.toggle("on", extra);
   }
@@ -2133,7 +2146,7 @@ input,select,textarea{font-size:16px!important}
     body.setAttribute("data-section", name);
     body.classList.remove("is-switching");
     if(name!==prev){
-      void body.offsetWidth;
+
       body.classList.add("is-switching");
       clearTimeout(switchTimer);
       switchTimer=setTimeout(function(){ body.classList.remove("is-switching"); }, 360);
@@ -2202,6 +2215,7 @@ input,select,textarea{font-size:16px!important}
     if(account) account.click();
   });
   body.setAttribute("data-section","map");
+  new MutationObserver(function(){ mark(body.dataset.section); }).observe(body,{attributes:true,attributeFilter:["data-section"]});
 })();
 </script>
 <script>
@@ -2223,6 +2237,6 @@ input,select,textarea{font-size:16px!important}
   window.addEventListener("load", lock);
 })();
 </script>
-<script type="module" src="src/main.js?v=130"></script>
+<script type="module" src="src/main.js?v=131"></script>
 <div id="undo-toast" hidden><span id="undo-text">Удалено</span><button type="button" id="undo-btn">Отменить</button></div>
 </body></html>

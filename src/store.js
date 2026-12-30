@@ -138,17 +138,16 @@ export function mergeDiary(current, incoming) {
         return base;
     const merged = mergeUsers(next.users, next.deleted, base.users);
     const vault = {};
-    let chosen;
-    Object.keys(base.vault).forEach(function (key) {
-        if (merged.deleted.indexOf(key) < 0)
-            vault[key] = base.vault[key];
+    Object.keys(base.vault).forEach(function (id) {
+        if (merged.deleted.indexOf(id) < 0)
+            vault[id] = base.vault[id];
     });
-    Object.keys(next.vault).forEach(function (key) {
-        if (merged.deleted.indexOf(key) >= 0)
+    Object.keys(next.vault).forEach(function (id) {
+        if (merged.deleted.indexOf(id) >= 0)
             return;
-        chosen = preferPack(vault[key], next.vault[key]);
+        const chosen = preferPack(vault[id], next.vault[id]);
         if (chosen)
-            vault[key] = chosen;
+            vault[id] = chosen;
     });
     return { users: merged.users, deleted: merged.deleted, vault: vault };
 }
