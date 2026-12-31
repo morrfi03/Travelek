@@ -1,6 +1,6 @@
 import { createWorkspace } from "./workspace.js";
 import { AIRPORTS, BUILTIN, CITIES, STATIONS, airportCodeOf, ensureFlightPairs, flightAllowed, hav, loadCatalog, planeNavWarnings } from "./catalog.js";
-import { ROUTES, assembleRoutes, deleted, drawNavZones, isStrictRoutes, loadAppSettings, loadDeleted, loadExtra, loadWorldPlaces, navLimitsOn, navZonesOn, norm, place, safeSetItem, saveAppSettings, saveDeleted, saveExtra, scheduleCloudSave, searchCatalog, setDeleted, setRoutes, shipNavWarnings, shownPlace, worldRegionMap } from "./cloud.js";
+import { WORLD, ROUTES, assembleRoutes, deleted, drawNavZones, isStrictRoutes, loadAppSettings, loadDeleted, loadExtra, loadWorldPlaces, navLimitsOn, navZonesOn, norm, place, safeSetItem, saveAppSettings, saveDeleted, saveExtra, scheduleCloudSave, searchCatalog, setDeleted, setRoutes, shipNavWarnings, shownPlace, worldRegionMap } from "./cloud.js";
 import { CITY_LABELS, COLORS, buildGeoSync, buildYearFilter, carAllowed, datedPast, isFuture, modeFilter, pathKm, pumpRoads, reindexStations, roadCache, roadKey, roadQueue, setModeFilter, startTripPlay, stopTripPlay, trainAllowed, tripPlay, updateLiveTrip, yearFilter } from "./roads.js";
 import { createMap } from "./atlas.js";
 import { bindScreen } from "./screen.js";
@@ -706,26 +706,54 @@ function setLang(lang){
     try{ window.__fillAccount(); }catch(e){}
   }
 }
+// The catalogue is ordered by prominence. Keep only the best candidates
+// per geographic cell, then test actual screen rectangles for collisions.
+const cityGrid=new Map<number,number[]>();
+let indexedCities:unknown[];
+function nearbyLabels(z,b){
+  const list=(PLACE_LABELS||[]).slice();
+  if(z>=4) for(const c of CITIES) list.push({lat:c.lat,lng:c.lng,ru:c.n,k:3});
+  if(z<4.6 || !WORLD.ready || !WORLD.cities) return list;
+  const rows=WORLD.cities;
+  if(indexedCities!==rows){
+    cityGrid.clear();
+    rows.forEach((row,i)=>{
+      const key=Math.floor(row[1])*360+Math.floor(row[2]);
+      let cell=cityGrid.get(key);
+      if(!cell) cityGrid.set(key,cell=[]);
+      if(cell.length<32) cell.push(i);
+    });
+    indexedCities=rows;
+  }
+  const cap=z<5.7?1:z<7?3:z<8?8:24;
+  for(let y=Math.max(-90,Math.floor(b.getSouth()));y<=Math.min(89,b.getNorth());y++){
+    for(let x=Math.max(-180,Math.floor(b.getWest()));x<=Math.min(179,b.getEast());x++){
+      const cell=cityGrid.get(y*360+x);
+      if(!cell) continue;
+      for(let j=0;j<Math.min(cap,cell.length);j++){
+        const i=cell[j], row=rows[i] as any[];
+        list.push({lat:row[1],lng:row[2],en:row[0],ru:(row[3]||row[0]).split("|")[0],k:4+i/100000});
+      }
+    }
+  }
+  return list;
+}
 function drawCityLabels(){
   if(!labelsLayer || !map) return;
-  if(map._isAtlas && map.getZoom()<5){ labelsLayer.clearLayers(); return; }
   labelsLayer.clearLayers();
   var z=map.getZoom();
-  if(z<3.4) return;
-  var theme=document.documentElement.getAttribute("data-theme")||"dark";
-  var color=theme==="light"?"#142033":"#f7f9fc";
-  var bg=theme==="light"?"rgba(255,255,255,.88)":"rgba(6,10,18,.72)";
-  if(map && map._isAtlas){ color="#1f2a26"; bg="rgba(255,255,255,.92)"; }
-  var list=(typeof PLACE_LABELS!=="undefined" && PLACE_LABELS && PLACE_LABELS.length)?PLACE_LABELS:[];
-  if(!list.length) return;
+  if(z>=4.6 && !WORLD.ready) loadWorldPlaces();
   var b=map.getBounds();
+  var list=nearbyLabels(z,b);
+  if(!list.length) return;
   var center=map.getCenter();
   var ranked=[], i, c, dist;
   for(i=0;i<list.length;i++){
     c=list[i];
-    if(!c || c.lat==null || c.lng==null || !b.contains([+c.lat,+c.lng])) continue;
-    if((c.k||0)!==0) continue;
+    if(!c || c.lat==null || c.lng==null || (c.k>=4 && !b.contains([+c.lat,+c.lng]))) continue;
+    if(z<2.8 && c.k>0 || z<3.6 && c.k>1) continue;
     dist=(c.lat-center.lat)*(c.lat-center.lat)+(c.lng-center.lng)*(c.lng-center.lng);
+    if(z<4) dist=i;
     ranked.push({c:c, tier:c.k||0, dist:dist});
   }
   ranked.sort(function(a,d){
@@ -740,24 +768,29 @@ function drawCityLabels(){
     if(r.width && r.height) occupied.push({x0:r.left-frame.left,x1:r.right-frame.left,y0:r.top-frame.top,y1:r.bottom-frame.top});
   });
   var measure=document.createElement("canvas").getContext("2d");
-  var font="650 12px -apple-system,BlinkMacSystemFont,sans-serif";
+  var font="650 12px Manrope,sans-serif";
   measure.font=font;
-  var maxLabels=pickModeLabels?20:(z>=8?12:(z>=6.5?8:6));
+  var maxLabels=Math.min(65,Math.max(7,Math.round(viewport.x*viewport.y/(z<3?43000:z<5?24000:15000))));
+  const usedNames=new Set<string>();
+  const cells=new Set<string>();
   var n=0, name;
   for(i=0;i<ranked.length && n<maxLabels;i++){
     c=ranked[i].c;
     var pt=map.latLngToContainerPoint([+c.lat,+c.lng]);
     if(pt.hidden) continue;
+    const cell=Math.floor(pt.x/(z<4?134:83))+":"+Math.floor(pt.y/(z<4?94:51));
+    if(cells.has(cell)) continue;
     name=labelText(c);
-    if(!name) continue;
-    var half=measure.measureText(name).width/2+5;
-    var x0=pt.x-half,x1=pt.x+half,y0=pt.y-20,y1=pt.y+2;
+    if(!name || usedNames.has(name) || /^(gorod|rayon|okrug|городской округ) /i.test(name)) continue;
+    var half=measure.measureText(name).width/2+(z<5?18:11);
+    var x0=pt.x-half,x1=pt.x+half,y0=pt.y-24,y1=pt.y+9;
     if(x0<0 || y0<0 || x1>viewport.x || y1>viewport.y) continue;
     if(occupied.some(function(r){return x0<r.x1 && x1>r.x0 && y0<r.y1 && y1>r.y0;})) continue;
+    usedNames.add(name);cells.add(cell);
     occupied.push({x0:x0,x1:x1,y0:y0,y1:y1});
     map.pin([+c.lat,+c.lng],{interactive:false,keyboard:false,icon:map.htmlIcon({
-      className:"city-lbl",
-      html:'<div style="transform:translate(-50%,-115%);white-space:nowrap;font:'+font+';line-height:1.15;color:'+color+';text-shadow:0 0 5px '+bg+',0 1px 2px '+bg+';opacity:.96;pointer-events:none">'+escLabel(name)+"</div>",
+      className:"city-lbl", labelWidth:half,
+      html:'<span class="atlas-city '+(c.k<2?'major':'')+'">'+escLabel(name)+'</span>',
       iconSize:[0,0],iconAnchor:[0,0]
     })}).addTo(labelsLayer);
     n++;
@@ -1409,14 +1442,8 @@ if(themeBtnInit) themeBtnInit.onclick=function(){
 document.getElementById("z-in").onclick=function(){map.zoomIn();};
 document.getElementById("z-out").onclick=function(){map.zoomOut();};
 document.getElementById("z-fit").onclick=function(){ fitAll(); render(); };
-map.on("zoomend",function(){
-  drawCityLabels();
-  var z=map.getZoom();
-  var was=window.__labelZoom||0;
-  if((was>=5)!==(z>=5)){ window.__labelZoom=z; render(); }
-  else window.__labelZoom=z;
-});
-map.on("moveend",function(){ if(pickModeLabels||map.getZoom()>=3.4) drawCityLabels(); });
+map.on("zoomend",drawCityLabels);
+window.addEventListener("citiesready",drawCityLabels);
 map.on("mousemove",function(e){
   if(pickTarget) return;
   showMapHover(e.latlng.lat,e.latlng.lng,e.containerPoint);

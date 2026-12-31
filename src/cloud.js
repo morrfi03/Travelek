@@ -1,8 +1,8 @@
-import { AIRPORTS, CITIES, STATIONS, flightAllowed } from "./catalog.js?v=133";
-import { nameHas, norm } from "./text.js?v=133";
-import { WORLD } from "./world.js?v=133";
-import { ui } from "./screen.js?v=133";
-import { mergeUsers, nickIsAdmin, preferPack, readStoreDocument, repairVlad } from "./store.js?v=133";
+import { AIRPORTS, CITIES, STATIONS, flightAllowed } from "./catalog.js?v=134";
+import { nameHas, norm } from "./text.js?v=134";
+import { WORLD } from "./world.js?v=134";
+import { ui } from "./screen.js?v=134";
+import { mergeUsers, nickIsAdmin, preferPack, readStoreDocument, repairVlad } from "./store.js?v=134";
 export { nameHas, norm, WORLD };
 "use strict";
 export function safeSetItem(key, val) {
@@ -1557,6 +1557,7 @@ function loadWorldPlacesMain() {
                 setTimeout(step, 0);
             else {
                 WORLD.ready = true;
+                window.dispatchEvent(new Event("citiesready"));
                 ui.render();
             }
         }
@@ -1613,6 +1614,7 @@ export function loadWorldPlaces() {
         WORLD.ab = data.ab || {};
         WORLD.cb = data.cb || {};
         WORLD.ready = true;
+        window.dispatchEvent(new Event("citiesready"));
         try {
             w.terminate();
         }

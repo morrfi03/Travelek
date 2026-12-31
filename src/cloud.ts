@@ -1119,7 +1119,7 @@ function loadWorldPlacesMain(){
       while(ai>=WORLD.air.length && ci<WORLD.cities.length && Date.now()-t0<12){ indexWorldCity(WORLD.cities[ci], ci); ci++; }
       if(ai<WORLD.air.length || ci<WORLD.cities.length) setTimeout(step, 0);
       else {
-        WORLD.ready=true;
+        WORLD.ready=true; window.dispatchEvent(new Event("citiesready"));
         ui.render();
       }
     }
@@ -1155,7 +1155,7 @@ export function loadWorldPlaces(){
     WORLD.byCode=data.byCode||{};
     WORLD.ab=data.ab||{};
     WORLD.cb=data.cb||{};
-    WORLD.ready=true;
+    WORLD.ready=true; window.dispatchEvent(new Event("citiesready"));
     try{ w.terminate(); }catch(err){}
     ui.render();
   };

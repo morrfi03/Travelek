@@ -127,3 +127,6 @@ body:has(#trip-window.on) :is(.desk-window,#dock,#upcoming,.zoom,.top,#map){poin
 #stats-window .fleet-badge img{max-width:100%}
 @media(min-width:768px){#dock{max-height:calc(100dvh - 26px);overflow-y:auto}}
 @media(max-width:767px){body:not([data-front=map]) #exit-journey{display:none}}
+.atlas-city{display:block;width:max-content;transform:translate(-50%,-125%);white-space:nowrap;color:#324858;font:600 11px Manrope,sans-serif;text-shadow:0 1px 2px #fff,0 -1px 2px #fff,1px 0 2px #fff,-1px 0 2px #fff;pointer-events:none}
+.atlas-city.major{font-size:13px;font-weight:800;color:#172e47}
+.atlas-city:after{content:"";position:absolute;left:50%;top:125%;width:4px;height:4px;transform:translate(-50%,-50%);border-radius:50%;background:#445c6f;box-shadow:0 0 0 1.4px white}

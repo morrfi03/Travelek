@@ -1,4 +1,5 @@
 
+import { seams } from "./atlas-seams.js";
 import { ATLAS_G as G } from "../geo/atlas-data.js";
 import { countriesToPaint, regionMatches } from "./visit.js";
 var api = (function () {
@@ -10,11 +11,11 @@ var api = (function () {
   var hooks = { click: null, move: null, afterView: null, paint: null };
   var markC = {} as any, markR = {} as any, skipR = {} as any, markRev = 0, washIso = {} as any, nameIso = {} as any, visitTone = "past";
   function fillCountry(strong?) {
-    if (visitTone === "future") return strong ? "rgba(147,197,253,.78)" : "rgba(147,197,253,.58)";
+    if (visitTone === "future") return strong ? "rgba(147,197,253,.78)" : "rgba(119,163,227,.38)";
     return strong ? "rgba(214,168,72,.78)" : "rgba(214,168,72,.62)";
   }
   function fillRegion() {
-    return visitTone === "future" ? "rgba(29,78,216,.62)" : "rgba(196,92,40,.72)";
+    return visitTone === "future" ? "rgba(40,98,218,.50)" : "rgba(197,102,45,.58)";
   }
   function fillDot() {
     return visitTone === "future" ? "rgba(29,78,216,.9)" : "rgba(214,168,72,.96)";
@@ -345,173 +346,60 @@ var api = (function () {
     var box = $("flatBox"), cv = $("cvF"), ctx = cv.getContext("2d"), tip = $("tipF");
     var cw = 800, ch = 350, dpr = 1, k = 1, tx = 0, ty = 0, KMAX = 170, raf = 0;
     function kMin(){ var need = HF / WID * cw; return Math.max(0.4, Math.min(1, ch / Math.max(1, need))); }
-    var texF = new Image();
-    // The projected polygons have small gaps. Back them with continuous inland
-    // coverage from the physical atlas, leaving coastal detail to the vector mask.
-    var inland = document.createElement("canvas");
-    texF.onload = function () {
-      inland.width = Math.min(texF.naturalWidth, 2000);
-      inland.height = Math.round(inland.width * texF.naturalHeight / texF.naturalWidth);
-      var g = inland.getContext("2d", { willReadFrequently: true });
-      g.drawImage(texF, 0, 0, inland.width, inland.height);
-      var pixels = g.getImageData(0, 0, inland.width, inland.height), d = pixels.data;
-      for (var i = 0; i < d.length; i += 4) {
-        // Blue dominates water in atlas-tf. Fade the mask across mixed shore pixels.
-        d[i + 3] = (Math.max(d[i], d[i + 1]) - d[i + 2] + 8) * 12;
+    // Terrain supplies colour only. Coastlines and visited areas share the
+    // same projected atlas vertices, including small offshore islands.
+    const texture=new Image();
+    texture.decoding="async";
+    texture.onload=()=>{ bkey=""; schedule(); };
+    texture.src="geo/atlas-tf.jpg?v=94";
+    const landIds=byLayer.W.concat(byLayer.R);
+    // A seam can take a tint only if every touching polygon has that tint.
+    // These display paths never participate in picking, statistics or exports.
+    const patches=seams.map(row=>{
+      const split=row.indexOf(-1), path=new Path2D();
+      let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;
+      for(let j=split+1;j<row.length;j+=2){
+        const [x,y]=flatXY(row[j]*PI/18000000,row[j+1]*PI/18000000);
+        x0=Math.min(x,x0);x1=Math.max(x,x1);y0=Math.min(y,y0);y1=Math.max(y,y1);
+        if(j===split+1) path.moveTo(x,y); else path.lineTo(x,y);
       }
-      g.putImageData(pixels, 0, 0);
-      schedule();
-    };
-    texF.src = "geo/atlas-tf.jpg?v=94";
-    var relF = new Image();
-    var relPix = null, relW = 0, relH = 0;
-    relF.onload = function () {
-      relPix = null; relMips = null;
-      var kick = function () { ensureRelief(); schedule(); };
-      if (typeof requestIdleCallback === "function") requestIdleCallback(kick, { timeout: 700 });
-      else setTimeout(kick, 50);
-      schedule();
-    };
-    var reliefStarted = false;
-    function startRelief(){
-      if(reliefStarted) return;
-      reliefStarted = true;
-      relF.src = "geo/atlas-rs.jpg?v=94";
-    }
-    if (typeof requestIdleCallback === "function") requestIdleCallback(startRelief, { timeout: 6000 });
-    else setTimeout(startRelief, 4000);
-    function grab(img, maxW) {
-      if (!img.complete || !img.naturalWidth) return null;
-      var scale = maxW ? Math.min(1, maxW / img.naturalWidth) : 1;
-      var w = Math.max(1, Math.round(img.naturalWidth * scale));
-      var h = Math.max(1, Math.round(img.naturalHeight * scale));
-      var cv = document.createElement("canvas");
-      cv.width = w; cv.height = h;
-      var g = cv.getContext("2d", { willReadFrequently: true });
-      g.imageSmoothingEnabled = true;
-      g.imageSmoothingQuality = "high";
-      g.drawImage(img, 0, 0, w, h);
-      return { d: g.getImageData(0, 0, w, h).data, w: w, h: h };
-    }
-    function ensureRelief() {
-      if (relPix || !relF.complete || !relF.naturalWidth) return;
-      var r = grab(relF, 3600);
-      if (r) { relPix = r.d; relW = r.w; relH = r.h; }
-    }
-    var relMips = null;
-    function buildMips() {
-      if (!relPix || relMips) return;
-      function down(f) {
-        var w = Math.max(1, (relW / f) | 0), h = Math.max(1, (relH / f) | 0), d = new Uint8Array(w * h), y, x, yy, xx, acc, c, sy, sx;
-        for (y = 0; y < h; y++) for (x = 0; x < w; x++) {
-          acc = 0; c = 0;
-          for (yy = 0; yy < f; yy++) for (xx = 0; xx < f; xx++) {
-            sy = y * f + yy; sx = x * f + xx;
-            if (sy >= relH || sx >= relW) continue;
-            acc += relPix[(sy * relW + sx) * 4]; c++;
-          }
-          d[y * w + x] = c ? (acc / c) | 0 : 0;
-        }
-        return { d: d, w: w, h: h };
+      path.closePath();
+      return {ids:row.slice(0,split),path,x0,x1,y0,y1};
+    });
+    let countryPatches=[],regionPatches=[];
+    const paths=new Map<number,Path2D>();
+    function polygon(r:number) {
+      let path=paths.get(r);
+      if(path) return path;
+      path=new Path2D();
+      const start=rStart[r], end=start+rLen[r];
+      // Consistent winding lets adjacent polygons share a single fill.
+      let area=0;
+      for(let j=start,prev=end-1;j<end;prev=j++)
+        area+=FXv[prev]*FYv[j]-FXv[j]*FYv[prev];
+      const reverse=(area<0)!==!!rHole[r];
+      for(let j=start;j<end;j++){
+        const i=reverse?end-1-(j-start):j;
+        if(j===start) path.moveTo(FXv[i],FYv[i]);
+        else path.lineTo(FXv[i],FYv[i]);
       }
-      relMips = [down(4), down(16)];
+      path.closePath();
+      paths.set(r,path);
+      return path;
     }
-    function shadeOf(lng, lat, mip) {
-      var pix, pw, ph, stride;
-      if (!relPix) return 214;
-      if (mip) { pix = mip.d; pw = mip.w; ph = mip.h; stride = 1; }
-      else { pix = relPix; pw = relW; ph = relH; stride = 4; }
-      var u = ((lng + 180) / 360) * pw, v = ((90 - lat) / 180) * ph;
-      if (v < 0) v = 0; else if (v > ph - 1.001) v = ph - 1.001;
-      u = ((u % pw) + pw) % pw;
-      var x0 = u | 0, y0 = v | 0, x1 = (x0 + 1) % pw, y1 = y0 + 1 < ph ? y0 + 1 : y0;
-      var fx = u - x0, fy = v - y0;
-      var a = pix[(y0 * pw + x0) * stride], b = pix[(y0 * pw + x1) * stride];
-      var c0 = pix[(y1 * pw + x0) * stride], d0 = pix[(y1 * pw + x1) * stride];
-      var v0 = a * (1 - fx) * (1 - fy) + b * fx * (1 - fy) + c0 * (1 - fx) * fy + d0 * fx * fy;
-      var n = 237 + (v0 - 205) * 0.7;
-      if (n < 138) n = 138; else if (n > 255) n = 255;
-      return n;
-    }
-    var shCanvas = document.createElement("canvas"), shCtx = shCanvas.getContext("2d", { willReadFrequently: true });
-    var maskCanvas = document.createElement("canvas"), maskCtx = maskCanvas.getContext("2d");
-    function paintCrisp(c, vx0, vy0, vx1, vy1) {
-      var textured = texF.complete && texF.naturalWidth;
-      c.imageSmoothingEnabled = true;
-      c.imageSmoothingQuality = "high";
-      if (textured) {
-        c.drawImage(texF, 0, 0, WID, HF);
-        c.fillStyle = "rgba(222,248,243,.32)";
-        c.fillRect(vx0, vy0, vx1 - vx0, vy1 - vy0);
-      } else {
-        c.fillStyle = "#b5d6bd";
-        c.fillRect(vx0, vy0, vx1 - vx0, vy1 - vy0);
-      }
-      if (relPix) {
-        buildMips();
-        var w = Math.max(2, Math.round(cw)), h = Math.max(2, Math.round(ch)), kk = cw / WID * k, cap = 360000;
-        if (w * h > cap) { var sc = Math.sqrt(cap / (w * h)); w = Math.max(2, Math.round(w * sc)); h = Math.max(2, Math.round(h * sc)); }
-        if (shCanvas.width !== w || shCanvas.height !== h) { shCanvas.width = w; shCanvas.height = h; }
-        var pixSpan = relW / Math.max(1, k * w), mip = null;
-        if (relMips) { if (pixSpan > 14) mip = relMips[1]; else if (pixSpan > 4) mip = relMips[0]; }
-        var img = shCtx.createImageData(w, h), d = img.data, y, x, ll, s, o;
-        for (y = 0; y < h; y++) {
-          var my = (((y + 0.5) * ch / h) - ty) / kk;
-          for (x = 0; x < w; x++) {
-            ll = unflat((((x + 0.5) * cw / w) - tx) / kk, my);
-            s = ll ? shadeOf(ll[0] / 100, ll[1] / 100, mip) : 220;
-            o = (y * w + x) * 4;
-            d[o] = d[o + 1] = d[o + 2] = s; d[o + 3] = 255;
-          }
-        }
-        shCtx.putImageData(img, 0, 0);
-        c.save();
-        c.globalCompositeOperation = "multiply";
-        c.drawImage(shCanvas, vx0, vy0, vx1 - vx0, vy1 - vy0);
-        c.restore();
-      }
-      var mw = Math.max(2, Math.round(cw * dpr)), mh = Math.max(2, Math.round(ch * dpr));
-      if (maskCanvas.width !== mw || maskCanvas.height !== mh) { maskCanvas.width = mw; maskCanvas.height = mh; }
-      maskCtx.setTransform(1, 0, 0, 1, 0, 0);
-      maskCtx.clearRect(0, 0, mw, mh);
-      maskCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      maskCtx.save();
-      // Sum the coverage of adjacent land polygons so antialiasing cannot expose sea between them.
-      maskCtx.globalCompositeOperation = "lighter";
-      maskCtx.translate(tx, ty);
-      maskCtx.scale(cw / WID * k, cw / WID * k);
-      if (textured) maskCtx.drawImage(inland, 0, 0, WID, HF);
-      maskCtx.fillStyle = "#fff";
-      function stamp(list) {
-        var i, e, r, on;
-        for (i = 0; i < list.length; i++) {
-          e = ents[list[i]]; on = false;
-          for (r = e.r0; r < e.r1; r++) {
-            if (rSkip[r]) continue;
-            if (rbx1[r] < vx0 || rbx0[r] > vx1 || rby1[r] < vy0 || rby0[r] > vy1) continue;
-            on = true; break;
-          }
-          if (!on) continue;
-          maskCtx.beginPath();
-          entPathFull(maskCtx, e);
-          maskCtx.fill("evenodd");
+    function visiblePath(ids:number[], bridges:typeof patches, x0:number,y0:number,x1:number,y1:number){
+      const path=new Path2D();
+      for(const id of ids){
+        const e=ents[id];
+        for(let r=e.r0;r<e.r1;r++){
+          if(rSkip[r] || rbx1[r]<x0 || rbx0[r]>x1 || rby1[r]<y0 || rby0[r]>y1) continue;
+          path.addPath(polygon(r));
         }
       }
-      stamp(byLayer.W);
-      stamp(byLayer.R);
-      maskCtx.restore();
-      c.save();
-      c.setTransform(dpr, 0, 0, dpr, 0, 0);
-      c.globalCompositeOperation = "destination-in";
-      c.drawImage(maskCanvas, 0, 0, cw, ch);
-      c.globalCompositeOperation = "destination-over";
-      var ocean = c.createLinearGradient(0, 0, cw * 0.32, ch);
-      ocean.addColorStop(0, "#508ecd");
-      ocean.addColorStop(0.52, "#74bfd7");
-      ocean.addColorStop(1, "#387bbd");
-      c.fillStyle = ocean;
-      c.fillRect(0, 0, cw, ch);
-      c.restore();
+      for(const p of bridges){
+        if(p.x1>=x0 && p.x0<=x1 && p.y1>=y0 && p.y0<=y1) path.addPath(p.path);
+      }
+      return path;
     }
     var show = { rd: false, rl: false, rv: true };
     var LAYERS = [];
@@ -545,7 +433,7 @@ var api = (function () {
       var pw = Math.round(nw * nd), ph = Math.round(nh * nd);
       if (cw === nw && ch === nh && dpr === nd && cv.width === pw && cv.height === ph) return false;
       cw = nw; ch = nh; dpr = nd;
-      if (!fitted) { fitted = true; clamp(); }
+      clamp();
       return true;
     }
     function clamp() {
@@ -554,76 +442,64 @@ var api = (function () {
       tx = w <= cw ? (cw - w) / 2 : Math.min(0, Math.max(cw - w, tx));
       ty = h <= ch ? (ch - h) / 2 : Math.min(0, Math.max(ch - h, ty));
     }
-    var RV = new Uint8Array(NR);
-    // Keep shared vertices at every zoom, including the land mask and hover fills.
-    function ringPath(c, r) {
-      if (rSkip[r]) return;
-      var s = rStart[r], n = rLen[r];
-      c.moveTo(FXv[s], FYv[s]);
-      for (var i = 1; i < n; i++) c.lineTo(FXv[s + i], FYv[s + i]);
+    function ringPath(c,r){
+      if(rSkip[r]) return;
+      const start=rStart[r],end=start+rLen[r];
+      c.moveTo(FXv[start],FYv[start]);
+      for(let i=start+1;i<end;i++) c.lineTo(FXv[i],FYv[i]);
       c.closePath();
     }
-    function entPath(c, e) { for (var r = e.r0; r < e.r1; r++) if (RV[r]) ringPath(c, r); }
     function entPathFull(c, e) { for (var r = e.r0; r < e.r1; r++) ringPath(c, r); }
-    var bc = document.createElement("canvas"), bctx = bc.getContext("2d"), bkey = "", snapTx = 0, snapTy = 0, snapK = 1, hold = 0, zoomIdle: any = 0, fitted = false;
-    var rc = document.createElement("canvas"), rctx = rc.getContext("2d");
-    var land = document.createElement("canvas"), lctx = land.getContext("2d"), lkey = "";
-    function reliefSig() {
-      return [cw, ch, dpr, Math.round(k * 1000), Math.round(tx), Math.round(ty), texF.complete ? 1 : 0, relPix ? 1 : 0].join("|");
+    const bc=document.createElement("canvas"), bctx=bc.getContext("2d",{alpha:false});
+    let bkey="", hold=0, zoomIdle:any=0;
+    let countries:number[]=[],regions:number[]=[],stamp="";
+    const world=document.createElement("canvas");
+    let worldKey="";
+    function surface(c:CanvasRenderingContext2D,x0:number,y0:number,x1:number,y1:number){
+      c.save();
+      c.clip(visiblePath(landIds,patches,x0,y0,x1,y1));
+      c.fillStyle="#e4edda";
+      c.fillRect(x0,y0,x1-x0,y1-y0);
+      if(texture.naturalWidth){
+        c.globalAlpha=.36;
+        c.drawImage(texture,0,0,WID,HF);
+        c.globalAlpha=1;
+      }
+      c.fillStyle=fillCountry(); c.fill(visiblePath(countries,countryPatches,x0,y0,x1,y1));
+      c.fillStyle=fillRegion(); c.fill(visiblePath(regions,regionPatches,x0,y0,x1,y1));
+      c.restore();
     }
-    function base() {
-      var kk = cw / WID * k, vx0 = -tx / kk, vx1 = (cw - tx) / kk, vy0 = -ty / kk, vy1 = (ch - ty) / kk, px1 = 1.4 / kk, r;
+    function base(k:number,tx:number,ty:number,moving:boolean){
+      const kk=cw/WID*k, x0=-tx/kk,y0=-ty/kk,x1=(cw-tx)/kk,y1=(ch-ty)/kk;
       stampIso();
-      for (r = 0; r < NR; r++) RV[r] = (rbx1[r] < vx0 || rbx0[r] > vx1 || rby1[r] < vy0 || rby0[r] > vy1 || (rbx1[r] - rbx0[r] < px1 && rby1[r] - rby0[r] < px1)) ? 0 : 1;
-      var rk = reliefSig();
-      if (land.width !== bc.width || land.height !== bc.height || rk !== lkey) {
-        land.width = bc.width; land.height = bc.height;
-        lctx.setTransform(1, 0, 0, 1, 0, 0); lctx.clearRect(0, 0, land.width, land.height); lctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        lctx.save(); lctx.translate(tx, ty); lctx.scale(kk, kk);
-        paintCrisp(lctx, vx0, vy0, vx1, vy1);
-        lctx.restore();
-        lkey = rk;
+      const revision=markRev+"|"+isoEpoch;
+      if(stamp!==revision){
+        countries=byLayer.W.filter(i=>litCountry(ents[i]));
+        if(washIso.RU || markC.RU) countries.push(...byLayer.R.filter(i=>!regionSkipped(ents[i])));
+        regions=byLayer.R.concat(byLayer.C,byLayer.G).filter(i=>regionMarked(ents[i]));
+        const filled=new Set(countries), highlighted=new Set(regions);
+        countryPatches=patches.filter(p=>p.ids.every(id=>filled.has(id)));
+        regionPatches=patches.filter(p=>p.ids.every(id=>highlighted.has(id)));
+        stamp=revision;
       }
-      var c = bctx;
-      c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, bc.width, bc.height); c.drawImage(land, 0, 0);
-      c.setTransform(dpr, 0, 0, dpr, 0, 0);
-      c.save(); c.translate(tx, ty); c.scale(kk, kk);
-      function showSmall(e){
-        for (var r = e.r0; r < e.r1; r++){
-          if (rbx1[r] < vx0 || rbx0[r] > vx1 || rby1[r] < vy0 || rby0[r] > vy1) continue;
-          RV[r] = 1;
+      const c=bctx;
+      c.setTransform(dpr,0,0,dpr,0,0);
+      const ocean=c.createLinearGradient(0,ty,0,ty+HF*kk);
+      ocean.addColorStop(0,"#91c6e4"); ocean.addColorStop(1,"#69abd4");
+      c.fillStyle=ocean; c.fillRect(0,0,cw,ch);
+      c.save(); c.translate(tx,ty); c.scale(kk,kk);
+      if(kk*dpr<.8 || (moving && kk<1.6)){
+        // Cache the entire world, never a cropped screenshot of the old viewport.
+        const cacheKey=stamp+"|"+texture.naturalWidth;
+        if(worldKey!==cacheKey){
+          world.width=3200;world.height=Math.ceil(HF*.8);
+          const g=world.getContext("2d");
+          g.scale(.8,.8);
+          surface(g,0,0,WID,HF);
+          worldKey=cacheKey;
         }
-      }
-      byLayer.W.forEach(function (i) {
-        var e = ents[i];
-        if (e.name === "Украина") {
-          if (!(litCountry(e) || markC.UA || washIso.UA)) return;
-          showSmall(e);
-          c.beginPath(); entPath(c, e); c.fillStyle = fillCountry(); c.fill("evenodd");
-          return;
-        }
-        if (!litCountry(e)) return;
-        showSmall(e);
-        c.beginPath(); entPath(c, e); c.fillStyle = fillCountry(); c.fill("evenodd");
-      });
-      if (washIso.RU || markC.RU) {
-        byLayer.R.forEach(function (i) {
-          var e = ents[i];
-          if (regionSkipped(e)) return;
-          showSmall(e);
-          c.beginPath(); entPath(c, e); c.fillStyle = fillCountry(); c.fill("evenodd");
-        });
-      }
-      ["R", "C", "G"].forEach(function (L) {
-        byLayer[L].forEach(function (i) {
-          var e = ents[i];
-          if (!regionMarked(e)) return;
-          showSmall(e);
-          c.beginPath(); entPath(c, e);
-          c.fillStyle = fillRegion();
-          c.fill("evenodd");
-        });
-      });
+        c.drawImage(world,0,0,WID,world.height/.8);
+      }else surface(c,x0,y0,x1,y1);
       (function paintFlatOverlays(){
         var ids = Object.keys(washIso), k, iso, rings, ring, i, p, minx, miny, maxx, maxy, sw, sh;
         for (k in markC) if (ids.indexOf(k) < 0) ids.push(k);
@@ -654,64 +530,72 @@ var api = (function () {
         }
       })();
       c.restore();
-      paintNets(bctx);
+      paintNets(bctx,k,tx,ty,moving);
     }
-    function paintNets(target) {
+    function paintNets(target,k:number,tx:number,ty:number,moving:boolean) {
       var kk = cw / WID * k, vx0 = -tx / kk, vx1 = (cw - tx) / kk, vy0 = -ty / kk, vy1 = (ch - ty) / kk, any = false;
-      LAYERS.forEach(function (L) { if (show[L.key] && k >= L.th) any = true; });
+      const detail=k*cw/WID;
+      const visible=L=>k>=L.th && (show[L.key] || (L.key==="rd" && detail>2+L.rank*2));
+      LAYERS.forEach(L=>{if(visible(L)) any=true;});
       if (!any) return;
       target.setTransform(dpr, 0, 0, dpr, 0, 0);
       target.save();
       target.translate(tx, ty); target.scale(kk, kk);
       target.lineJoin = "round"; target.lineCap = "round";
       LAYERS.forEach(function (L) {
-        if (!show[L.key] || k < L.th) return;
+        if (!visible(L)) return;
         if (!L.ready) load(L);
         target.beginPath();
+        const secondary=L.key==="rd" && !show.rd;
         for (var i = 0; i < L.n; i++) {
           var b = i * 4;
           if (L.bx[b + 2] < vx0 || L.bx[b] > vx1 || L.bx[b + 3] < vy0 || L.bx[b + 1] > vy1) continue;
           var s = L.ps[i], m = L.pl[i], j;
           target.moveTo(L.px[s], L.py[s]);
-          for (j = 1; j < m; j++) target.lineTo(L.px[s + j], L.py[s + j]);
+          // Soften only the decorative network. Route and territory points stay exact.
+          for(j=1;j<m;j++){
+            const t=s+j, x=L.px[t], y=L.py[t];
+            if(moving || j===m-1 || (!secondary && L.key!=="rv") || kk<1){
+              target.lineTo(x,y);continue;
+            }
+            const a=Math.min(.18,3/(kk*(Math.hypot(L.px[t-1]-x,L.py[t-1]-y)||1)));
+            const b=Math.min(.18,3/(kk*(Math.hypot(L.px[t+1]-x,L.py[t+1]-y)||1)));
+            target.lineTo(x+(L.px[t-1]-x)*a,y+(L.py[t-1]-y)*a);
+            target.quadraticCurveTo(x,y,x+(L.px[t+1]-x)*b,y+(L.py[t+1]-y)*b);
+          }
         }
-        target.strokeStyle = L.style.c;
-        target.globalAlpha = L.style.a;
-        target.lineWidth = L.style.w / kk;
+        target.strokeStyle = secondary?"#fffcef":L.style.c;
+        target.globalAlpha = secondary?Math.min(.48,(detail-2-L.rank*2)*.12):L.style.a;
+        target.lineWidth = (secondary?1.55-L.rank*.22:L.style.w)/kk;
         target.setLineDash(L.style.dash ? L.style.dash.map(function (d) { return d / kk; }) : []);
         target.stroke();
       });
       target.setLineDash([]); target.globalAlpha = 1;
       target.restore();
     }
-    function draw(routesOnly?) {
-      var pw = Math.round(cw * dpr), ph = Math.round(ch * dpr);
-      var dragging = cv.classList.contains("drag");
-      var settled = !dragging && !hold;
-      var key = [cw, ch, dpr, Math.round(k * 1000), settled ? Math.round(tx) : "m", settled ? Math.round(ty) : "m", show.rd ? 1 : 0, show.rl ? 1 : 0, show.rv ? 1 : 0, texF.complete ? 1 : 0, relPix ? 1 : 0, markRev].join("|");
-      if (bc.width !== pw || bc.height !== ph) { bc.width = pw; bc.height = ph; rc.width = pw; rc.height = ph; bkey = ""; }
-      if (settled && key !== bkey && !(routesOnly && bkey)) { base(); bkey = key; snapTx = tx; snapTy = ty; snapK = k; }
-      if (settled) {
-        rctx.setTransform(1, 0, 0, 1, 0, 0); rctx.clearRect(0, 0, rc.width, rc.height);
-        if (hooks.paint) { rctx.setTransform(dpr, 0, 0, dpr, 0, 0); hooks.paint(rctx); }
-        var labels = document.getElementById("atlas-html"); if (labels) labels.style.transform = "";
+    // During gestures reuse a wider view only while it covers every pixel.
+    // Markers and routes are always projected against the current camera.
+    let cachedK=1,cachedX=0,cachedY=0;
+    function draw(){
+      const pw=Math.round(cw*dpr),ph=Math.round(ch*dpr);
+      const moving=!!hold || cv.classList.contains("drag");
+      const key=[cw,ch,dpr,moving,show.rd,show.rl,show.rv,markRev,isoEpoch,texture.naturalWidth].join("|");
+      if(bc.width!==pw || bc.height!==ph){bc.width=pw;bc.height=ph;bkey="";}
+      let scale=k/cachedK,dx=tx-cachedX*scale,dy=ty-cachedY*scale;
+      const covered=scale<=2.65 && dx<=0 && dy<=0 && dx+cw*scale>=cw && dy+ch*scale>=ch;
+      const exact=scale===1 && dx===0 && dy===0;
+      if(key!==bkey || !(moving?covered:exact)){
+        scale=moving?1.55:1;
+        dx=cw*(1-scale)/2;dy=ch*(1-scale)/2;
+        cachedK=k/scale;cachedX=(tx-dx)/scale;cachedY=(ty-dy)/scale;
+        base(cachedK,cachedX,cachedY,moving);
+        bkey=key;
       }
-      if (cv.width !== pw || cv.height !== ph) { cv.width = pw; cv.height = ph; }
-      ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height);
-      if (!settled && snapK) {
-        var s = k / snapK;
-        ctx.setTransform(s, 0, 0, s, (tx - snapTx * s) * dpr, (ty - snapTy * s) * dpr);
-        ctx.drawImage(bc, 0, 0);
-        ctx.drawImage(rc, 0, 0);
-        ctx.setTransform(1, 0, 0, 1, 0, 0);
-        var labels2 = document.getElementById("atlas-html");
-        if (labels2) { labels2.style.transformOrigin = "0 0"; labels2.style.transform = "translate(" + (tx - snapTx * s) + "px," + (ty - snapTy * s) + "px) scale(" + s + ")"; }
-      } else {
-        ctx.setTransform(1, 0, 0, 1, 0, 0);
-        ctx.drawImage(bc, 0, 0);
-        ctx.drawImage(rc, 0, 0);
-      }
-      if (!settled) return;
+      if(cv.width!==pw || cv.height!==ph){cv.width=pw;cv.height=ph;}
+      ctx.setTransform(scale,0,0,scale,dx*pw/cw,dy*ph/ch);
+      ctx.drawImage(bc,0,0);
+      ctx.setTransform(dpr,0,0,dpr,0,0);
+      if(moving){ if(hooks.paint) hooks.paint(ctx,true); return; }
       var kk = cw / WID * k; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.save(); ctx.translate(tx, ty); ctx.scale(kk, kk); ctx.lineJoin = "round";
       ([[hoverEnt, "rgba(255,255,255,.36)"], [selEnt, "rgba(255,206,117,.58)"]] as [number, string][]).forEach(function (h) {
         if (h[0] < 0) return;
@@ -720,36 +604,57 @@ var api = (function () {
         for (hi = 0; hi < hosts.length; hi++) {
           host = hosts[hi];
           if (e.L !== "W" && host === e) continue;
-          if (host.name === "Украина" && traceFlat(ctx, "UA")) {
-            ctx.fillStyle = e.L === "W" ? h[1] : "rgba(125,198,255,.46)";
-            ctx.fill("evenodd");
-            continue;
-          }
           ctx.beginPath(); entPathFull(ctx, host);
           ctx.fillStyle = e.L === "W" ? h[1] : "rgba(125,198,255,.46)";
           ctx.fill("evenodd");
         }
         if (e.L === "W") return;
-        if (e.name === "Украина" && traceFlat(ctx, "UA")) {
-          ctx.fillStyle = h[1]; ctx.fill("evenodd");
-          return;
-        }
         ctx.beginPath(); entPathFull(ctx, e); ctx.fillStyle = h[1]; ctx.fill("evenodd");
       });
       ctx.restore();
+      if(hooks.paint) hooks.paint(ctx);
     }
     function schedule() { if (!raf) raf = requestAnimationFrame(function () { raf = 0; if (mode === "flat") draw(); }); }
-    function zoomAt(px, py, f) { var nk = Math.max(kMin(), Math.min(KMAX, k * f)); f = nk / k; tx = px - (px - tx) * f; ty = py - (py - ty) * f; k = nk; clamp(); hold = 1; schedule(); if (zoomIdle) clearTimeout(zoomIdle); zoomIdle = setTimeout(function () { zoomIdle = 0; hold = 0; bkey = ""; schedule(); if (hooks.afterView) hooks.afterView(); }, 140); }
+    let zoomFrame=0, remaining=0, anchorX=0,anchorY=0;
+    function stepZoom(px,py,f){
+      const next=Math.max(kMin(),Math.min(KMAX,k*f));
+      tx=px-(px-tx)*next/k; ty=py-(py-ty)*next/k; k=next;
+      clamp(); hold=1; tip.style.opacity=0; hoverEnt=-1;
+      if(zoomIdle) clearTimeout(zoomIdle);
+      zoomIdle=setTimeout(()=>{hold=0;schedule();if(hooks.afterView)hooks.afterView();},90);
+    }
+    function stopZoom(){
+      cancelAnimationFrame(zoomFrame);zoomFrame=0;remaining=0;
+    }
+    function animateZoom(){
+      zoomFrame=0;
+      if(mode!=="flat"){remaining=0;return;}
+      const delta=Math.abs(remaining)<.012?remaining:remaining*.4;
+      remaining-=delta;
+      stepZoom(anchorX,anchorY,Math.exp(delta));
+      if(raf) cancelAnimationFrame(raf);
+      raf=0;
+      draw();
+      if(remaining) zoomFrame=requestAnimationFrame(animateZoom);
+    }
+    function zoomAt(px,py,f){
+      if(matchMedia("(prefers-reduced-motion: reduce)").matches){
+        stepZoom(px,py,f);schedule();return;
+      }
+      anchorX=px;anchorY=py;
+      remaining=Math.log(Math.max(kMin(),Math.min(KMAX,k*Math.exp(remaining)*f))/k);
+      if(!zoomFrame) zoomFrame=requestAnimationFrame(animateZoom);
+    }
     function local(e) { var r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
     function llAt(px, py) { var kk = cw / WID * k; return unflat((px - tx) / kk, (py - ty) / kk); }
     function pickAt(px, py) { var q = llAt(px, py); return q ? pickLL(q[0], q[1]) : -1; }
 
     var ptrs = {} as any, last = null, moved = 0, pinch = 0;
-    cv.addEventListener("pointerdown", function (e) { ptrs[e.pointerId] = e; moved = 0; cv.setPointerCapture(e.pointerId); last = { x: e.clientX, y: e.clientY }; var ids = Object.keys(ptrs); if (ids.length === 2) pinch = pinchDist(ptrs[ids[0]], ptrs[ids[1]]); });
+    cv.addEventListener("pointerdown", function (e) { stopZoom(); ptrs[e.pointerId] = e; moved = 0; cv.setPointerCapture(e.pointerId); last = { x: e.clientX, y: e.clientY }; var ids = Object.keys(ptrs); if (ids.length === 2) pinch = pinchDist(ptrs[ids[0]], ptrs[ids[1]]); });
     cv.addEventListener("pointermove", function (e) {
       if (!ptrs[e.pointerId]) { hover(e); return; }
       ptrs[e.pointerId] = e; var ids = Object.keys(ptrs);
-      if (ids.length === 2) { var a = ptrs[ids[0]], b = ptrs[ids[1]], d = pinchDist(a, b); if (pinch) { var p = local({ clientX: (a.clientX + b.clientX) / 2, clientY: (a.clientY + b.clientY) / 2 }); zoomAt(p.x, p.y, d / pinch); } pinch = d; moved = 99; return; }
+      if (ids.length === 2) { var a = ptrs[ids[0]], b = ptrs[ids[1]], d = pinchDist(a, b); if (pinch) { var p = local({ clientX: (a.clientX + b.clientX) / 2, clientY: (a.clientY + b.clientY) / 2 }); if(d>0){stepZoom(p.x,p.y,d/pinch); schedule();} } pinch = d; moved = 99; return; }
       var dx = e.clientX - last.x, dy = e.clientY - last.y; moved += Math.abs(dx) + Math.abs(dy);
       if (moved > 5) { cv.classList.add("drag"); tip.style.opacity = 0; }
       tx += dx; ty += dy; last = { x: e.clientX, y: e.clientY }; clamp(); schedule(); if (hooks.move) hooks.move();
@@ -774,11 +679,11 @@ var api = (function () {
       }
       schedule(); if (hooks.afterView) hooks.afterView();
     });
-    cv.addEventListener("pointercancel", end);
+    cv.addEventListener("pointercancel", e=>{end(e);schedule();if(hooks.afterView)hooks.afterView();});
     cv.addEventListener("pointerleave", function () { tip.style.opacity = 0; if (hoverEnt >= 0) { hoverEnt = -1; schedule(); } });
-    cv.addEventListener("wheel", function (e) { e.preventDefault(); var p = local(e); zoomAt(p.x, p.y, e.deltaY < 0 ? 1.25 : 0.8); }, { passive: false });
+    cv.addEventListener("wheel", function (e) { e.preventDefault(); var p = local(e); zoomAt(p.x, p.y, Math.exp(-Math.max(-240,Math.min(240,e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?ch:1)))*.00223)); }, { passive: false });
     function hover(e) {
-      if (e.pointerType === "touch") return; var p = local(e), i = pickAt(p.x, p.y);
+      if (hold || e.pointerType === "touch") return; var p = local(e), i = pickAt(p.x, p.y);
       if (i !== hoverEnt) { hoverEnt = i; schedule(); } showTip(tip, box, e, i);
     }
     var netGraphs = {} as any;
@@ -881,7 +786,7 @@ var api = (function () {
       return out;
     }
     return {
-      resize: resize, draw: schedule, drawNow: draw, paintRoutes: function () { draw(true); }, paintColors: function () { draw(); }, zoomAt: zoomAt, kMin: kMin,
+      resize: resize, draw: schedule, drawNow: draw, paintRoutes: schedule, paintColors: function () { draw(); }, zoomAt: zoomAt, kMin: kMin,
       getK: function () { return k; },
       pose: function () { return { k: k, tx: tx, ty: ty }; },
       poseSet: function (p: { k: number, tx: number, ty: number }) { k = p.k; tx = p.tx; ty = p.ty; bkey = ""; schedule(); },
@@ -890,9 +795,9 @@ var api = (function () {
       flatOf: function (lat, lng) { return flatXY(lng * PI / 180, lat * PI / 180); },
       unproject: function (px, py) { var q = llAt(px, py); return q ? { lat: q[1] / 100, lng: q[0] / 100 } : null; },
       getCenter: function () { var q = llAt(cw / 2, ch / 2); return q ? { lon: q[0] / 100, lat: q[1] / 100, z: k } : { lon: 40, lat: 48, z: k }; },
-      setCenter: function (lon, lat, z) { var f = flatXY(lon * PI / 180, lat * PI / 180); k = Math.max(kMin(), Math.min(KMAX, z)); var kk = cw / WID * k; tx = cw / 2 - f[0] * kk; ty = ch / 2 - f[1] * kk; clamp(); schedule(); },
+      setCenter: function (lon, lat, z) { stopZoom(); var f = flatXY(lon * PI / 180, lat * PI / 180); k = Math.max(kMin(), Math.min(KMAX, z)); var kk = cw / WID * k; tx = cw / 2 - f[0] * kk; ty = ch / 2 - f[1] * kk; clamp(); schedule(); },
       glance: function (lon, lat) { var f = flatXY(lon * PI / 180, lat * PI / 180), kk = cw / WID * k; tx = cw / 2 - f[0] * kk; ty = ch / 2 - f[1] * kk; clamp(); hold = 1; schedule(); if (zoomIdle) clearTimeout(zoomIdle); zoomIdle = setTimeout(function () { zoomIdle = 0; hold = 0; bkey = ""; schedule(); }, 240); },
-      setCenterFromFlat: function (fx, fy, nk) { k = Math.max(kMin(), Math.min(KMAX, nk)); var kk = cw / WID * k; tx = cw / 2 - fx * kk; ty = ch / 2 - fy * kk; clamp(); schedule(); },
+      setCenterFromFlat: function (fx, fy, nk) { stopZoom(); k = Math.max(kMin(), Math.min(KMAX, nk)); var kk = cw / WID * k; tx = cw / 2 - fx * kk; ty = ch / 2 - fy * kk; clamp(); schedule(); },
       netLayers: function () { return LAYERS; },
       netOn: function (key) { return !!show[key]; },
       ensure: function (L) { if (L && !L.ready && L.b64) load(L); },
@@ -1358,7 +1263,7 @@ var api = (function () {
     }
     function redraw() { if (mode === "globe") draw(hq(), false); }
     function schedule() { if (raf) return; raf = requestAnimationFrame(function () { raf = 0; if (mode !== "globe") return; var drag = moving || spinning; draw(drag ? 0.28 : hq(), drag); if (spinning) { lon0 += 0.25; schedule(); } }); }
-    function settle() { clearTimeout(idle); idle = setTimeout(function () { moving = 0; if (!spinning) redraw(); }, 160); }
+    function settle() { clearTimeout(idle); idle = setTimeout(function () { moving = 0; if (!spinning) redraw(); if(mode==="globe" && hooks.afterView) hooks.afterView(); }, 140); }
     function pick(px, py) {
       setCam(); var nx = (px - cx) / R, ny = (cy - py) / R, r2 = nx * nx + ny * ny; if (r2 >= 1) return -1;
       var nz = Math.sqrt(1 - r2), Y = ny * cp + nz * sp, z1 = -ny * sp + nz * cp, X = nx * cl + z1 * sl, Z = -nx * sl + z1 * cl;
@@ -1404,7 +1309,7 @@ var api = (function () {
     });
     cv.addEventListener("pointercancel", end);
     cv.addEventListener("pointerleave", function () { tip.style.opacity = 0; if (hoverEnt >= 0) { hoverEnt = -1; redraw(); } });
-    cv.addEventListener("wheel", function (e) { e.preventDefault(); zoom = Math.max(1, Math.min(6, zoom * Math.exp(-e.deltaY * 0.0015))); moving = 1; schedule(); settle(); if (hooks.afterView) hooks.afterView(); }, { passive: false });
+    cv.addEventListener("wheel", function (e) { e.preventDefault(); zoom = Math.max(1, Math.min(6, zoom * Math.exp(-e.deltaY * 0.0015))); moving = 1; schedule(); settle(); }, { passive: false });
     function hover(e) {
       if (e.pointerType === "touch") return; var p = local(e), i = pick(p.x, p.y);
       if (i !== hoverEnt) { hoverEnt = i; schedule(); } showTip(tip, box, e, i);
@@ -1911,7 +1816,7 @@ var api = (function () {
       if (l && l._layers) l._layers.forEach(function (x) { if (x._el && x._el.parentNode) x._el.parentNode.removeChild(x._el); });
       redraw();
     };
-    hooks.paint = function (ctx) { paintAll(ctx); };
+    hooks.paint = function (ctx, moving=false) { paintAll(ctx,moving); };
     function eachFeat(fn) {
       facade._groups.forEach(function (g) { (g._layers || []).forEach(fn); });
       facade._extras.forEach(fn);
@@ -1922,20 +1827,25 @@ var api = (function () {
       if (p.lat != null) return [+p.lat, +p.lng];
       return null;
     }
-    function paintAll(ctx) {
+    let labelSize={x:0,y:0};
+    const labelBoxes:{x:number,y:number,half:number}[]=[];
+    function paintAll(ctx,moving:boolean) {
+      labelBoxes.length=0; labelSize=size();
       ctx.save();
       eachFeat(function (f) { if (f && f.kind !== "marker") strokeFeat(ctx, f); });
       ctx.restore();
-      eachFeat(function (f) { if (f && f.kind === "marker") placeMarker(f); });
+      eachFeat(function (f) { if (f && f.kind === "marker") placeMarker(f,moving); });
     }
     function strokeFeat(ctx, f) {
       var st = f.style || {};
       if (f.kind === "line") {
-        var pts = f.ll || [], started = false, i, ll, p;
+        var pts = f.ll || [], started = false, i, ll, p, lastLng;
         ctx.beginPath();
         for (i = 0; i < pts.length; i++) {
           ll = llOf(pts[i]); if (!ll) continue; p = project(ll[0], ll[1]);
           if (!p) { started = false; continue; }
+          if(mode==="flat" && started && Math.abs(ll[1]-lastLng)>180) started=false;
+          lastLng=ll[1];
           if (!started) { ctx.moveTo(p.x, p.y); started = true; } else ctx.lineTo(p.x, p.y);
         }
         if (!started) return;
@@ -1975,13 +1885,24 @@ var api = (function () {
         ctx.globalAlpha = 1;
       }
     }
-    function placeMarker(f) {
+    function placeMarker(f,moving:boolean) {
       var ll = llOf(f.ll), p = ll ? project(ll[0], ll[1]) : null;
       if (!f._el) {
         f._el = document.createElement("div");
         f._el.style.position = "absolute"; f._el.style.pointerEvents = "none"; f._el.style.zIndex = "3";
         var ic = f.style && f.style.icon; f._el.innerHTML = (ic && ic.options && ic.options.html) || "";
         pane.appendChild(f._el);
+      }
+      if(f.style?.icon?.options?.className==="city-lbl"){
+        const half=f.style.icon.options.labelWidth;
+        if((moving && labelBoxes.length>=18) || !p || p.x<half || p.x>labelSize.x-half || p.y<19 || p.y>labelSize.y ||
+          labelBoxes.some(box=>Math.abs(p.y-box.y)<28 && Math.abs(p.x-box.x)<half+box.half)){
+          f._el.style.display="none";return;
+        }
+        labelBoxes.push({x:p.x,y:p.y,half});
+        f._el.style.display="block"; f._el.style.left="0"; f._el.style.top="0";
+        f._el.style.transform="translate("+p.x+"px,"+p.y+"px)";
+        return;
       }
       if (!p) { f._el.style.display = "none"; return; }
       f._el.style.display = "block"; f._el.style.left = p.x + "px"; f._el.style.top = p.y + "px";
@@ -2033,6 +1954,7 @@ var api = (function () {
     if (!v || !v.resize()) return;
     if (v.drawNow) v.drawNow();
     else v.draw();
+    if(hooks.afterView) hooks.afterView();
   }
   if (window.ResizeObserver) new ResizeObserver(fitActive).observe(root);
   window.addEventListener("resize", fitActive);
