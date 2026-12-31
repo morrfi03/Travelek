@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { filterRoutes, regionsOnTab, rememberDeleted, removeTrip, upsertTrip, withoutRoute } from "../src/diary.js";
+import { describeTrip, filterRoutes, regionsOnTab, rememberDeleted, removeTrip, upsertTrip, withoutRoute } from "../src/diary.js";
 
 const past = { id: "r1", from: "Москва", to: "Казань", date: "2001-05-01", time: "09:00", mode: "train" };
 const future = { id: "r2", from: "Москва", to: "Петропавловск-Камчатский", date: "2099-08-01", time: "12:00", mode: "plane" };
@@ -78,3 +78,24 @@ test("после смены даты маршрут виден только на
   assert.deepEqual(regionsOnTab([past, moved], "future", function () { return ["RU:Камчатский край"]; }), []);
 });
 
+
+test("история тура объединяет прошлое и планы, сохраняет порядок исходных данных", () => {
+  const flights=[future, {...past,mode:"plane",airMin:75},future];
+  const result=describeTrip(flights,r=>r.id==="r1"?125.5:240);
+  assert.deepEqual(result.history.map(x=>x.r.id),["r1","r2"]);
+  assert.equal(flights[0],future);
+  assert.equal(result.future,1);
+  assert.equal(result.minutes,75);
+  assert.equal(result.km,365.5);
+  assert.equal(result.places,3);
+  assert.deepEqual(result.modes.get("plane"),{count:2,km:365.5});
+});
+
+test("длительность учитывает ночной переезд и високосный день", () => {
+  const result=describeTrip([{...past,date:"2024-02-28",arrDate:"2024-03-01"},undated],()=>NaN);
+  assert.equal(result.days,3);
+  assert.equal(result.unknown,2);
+  assert.equal(result.history[1].r.id,undated.id);
+  assert.equal(result.km,0);
+  assert.equal(describeTrip([],()=>0).days,0);
+});

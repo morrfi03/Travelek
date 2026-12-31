@@ -47,3 +47,34 @@ export function regionsOnTab(routes: TripRoute[], tab: string, regionsOf: (route
   });
   return out;
 }
+
+// A journey can span several diary tabs and years. Its own history is never filtered.
+export function describeTrip<T extends TripRoute & {airMin?: number}>(
+  routes: T[], distance: (route:T)=>number
+) {
+  const unique = [...new Map(routes.map(r=>[r.id,r])).values()];
+  const legs = unique.sort((a,b)=>((a.date||"9999")+" "+(a.time||"")).localeCompare((b.date||"9999")+" "+(b.time||"")));
+  const modes = new Map<string,{count:number,km:number}>();
+  const places = new Set<string>();
+  let start="", end="", km=0, minutes=0, future=0, unknown=0;
+  const history=legs.map(r=>{
+    const length=distance(r);
+    const known=Number.isFinite(length) && length>0;
+    const value=known?length:0;
+    const mode=r.mode||"other", group=modes.get(mode)||{count:0,km:0};
+    group.count++; group.km+=value; modes.set(mode,group);
+    km+=value; if(!known) unknown++;
+    if(r.mode==="plane" && Number(r.airMin)>0) minutes+=Number(r.airMin);
+    const later=isFuture(r);
+    if(later) future++;
+    for(const place of [r.from,r.to]) if(place?.trim()) places.add(place.trim().toLowerCase());
+    for(const d of [r.date,r.arrDate]){
+      if(!d || !/^\d{4}-\d{2}-\d{2}$/.test(d) || !Number.isFinite(Date.parse(d))) continue;
+      if(!start || d<start) start=d;
+      if(!end || d>end) end=d;
+    }
+    return {r,km:value,later};
+  });
+  const days=start?1+(Date.parse(end)-Date.parse(start))/86400000:0;
+  return {history,km,unknown,days,minutes,start,end,places:places.size,future,modes};
+}

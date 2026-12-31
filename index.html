@@ -3,12 +3,12 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
 <meta http-equiv="Pragma" content="no-cache" /><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>ТравелЕк</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="modulepreload" href="src/main.js?v=132">
-<link rel="modulepreload" href="src/app.js?v=132">
-<link rel="modulepreload" href="src/roads.js?v=132">
-<link rel="modulepreload" href="src/cloud.js?v=132">
-<link rel="modulepreload" href="src/atlas.js?v=132">
-<link rel="modulepreload" href="geo/atlas-data.js?v=132">
+<link rel="modulepreload" href="src/main.js?v=133">
+<link rel="modulepreload" href="src/app.js?v=133">
+<link rel="modulepreload" href="src/roads.js?v=133">
+<link rel="modulepreload" href="src/cloud.js?v=133">
+<link rel="modulepreload" href="src/atlas.js?v=133">
+<link rel="modulepreload" href="geo/atlas-data.js?v=133">
 <style>
 @font-face{font-family:Manrope;src:url("geo/fonts/manrope-cyr.woff2") format("woff2");font-weight:400 800;font-style:normal;font-display:swap;unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
 @font-face{font-family:Manrope;src:url("geo/fonts/manrope-lat.woff2") format("woff2");font-weight:400 800;font-style:normal;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+2000-206F,U+20AC,U+2122}
@@ -1682,9 +1682,10 @@ input,select,textarea{font-size:16px!important}
 #tw-flight[hidden],#tw-flight-label[hidden],#tw-find-flight[hidden],#tw-back[hidden],#tw-next[hidden],#tw-date-back[hidden],#tw-delete[hidden],#tw-pick-from[hidden],#tw-pick-to[hidden]{display:none!important}
 .panel-x .ico,.tw-picked .ico,#country-picked .ico,#country-list .ico,#region-list .ico,#tw-regions .ico{width:16px;height:16px;display:inline-block;vertical-align:middle}
 </style>
-<link rel="stylesheet" href="src/glass.css?v=132">
+<link rel="stylesheet" href="src/glass.css?v=133">
+<link rel="stylesheet" href="src/workspace.css?v=133">
 </head>
-<body>
+<body data-section="map">
 <div id="boot-screen"><div class="mark"><svg viewBox="0 0 48 48"><path d="M42 22L26 14V8a2 2 0 00-4 0v6L6 22v3l16-4v9l-4 3v3l6-2 6 2v-3l-4-3v-9l16 4v-3z"/></svg></div><div class="name">ТравелЕк</div><div class="sub">Загрузка карты и маршрутов</div><div class="track"><i></i></div></div>
 
 
@@ -1734,10 +1735,11 @@ input,select,textarea{font-size:16px!important}
       </div>
     </div>
     <button type="submit" id="file-login-go" data-i18n="Войти" disabled>Войти</button>
-    <p class="ver-foot">Версия 0.0.41</p>
+    <p class="ver-foot">Версия 0.0.42</p>
   </form>
 </div>
 <div id="map"></div>
+<button type="button" id="exit-journey" hidden>×  <span data-i18n="Все маршруты">Все маршруты</span></button>
 <div id="must-pass" class="visit-confirm" role="dialog" aria-modal="true">
   <div class="visit-confirm-card">
     <h2>Смените пароль</h2>
@@ -1961,7 +1963,7 @@ input,select,textarea{font-size:16px!important}
   <button type="button" class="legal-link" data-legal="terms" style="margin-top:12px;text-align:left" data-i18n="Пользовательское соглашение">Пользовательское соглашение</button>
   <button type="button" class="legal-link" data-legal="privacy" style="text-align:left" data-i18n="Обработка персональных данных">Обработка персональных данных</button>
   <button type="button" id="set-save" style="margin-top:8px" data-i18n="Сохранить настройки">Сохранить настройки</button>
-  <p class="ver-foot">Версия 0.0.41</p>
+  <p class="ver-foot">Версия 0.0.42</p>
 </div>
 <div id="account-panel">
   <div class="panel-head">
@@ -2122,121 +2124,8 @@ input,select,textarea{font-size:16px!important}
     </div>
   </div>
 </div>
-<script>
-(function(){
-  var body=document.body;
-  function mark(name){
-    var nodes=document.querySelectorAll("#dock [data-section], #dock-pop [data-section]");
-    var i;
-    var extra=name==="stats"||name==="catalog"||name==="settings";
-    for(i=0;i<nodes.length;i++){
-      var active=nodes[i].getAttribute("data-section")===name;
-      nodes[i].classList.toggle("on",active);
-      nodes[i].setAttribute("aria-current",active?"page":"false");
-    }
-    var more=document.getElementById("dock-more");
-    if(more) more.classList.toggle("on", extra);
-  }
-  var sectionOrder={map:0,diary:1,stats:2,catalog:3,settings:4};
-  var switchTimer=0;
-  function show(name){
-    var prev=body.getAttribute("data-section")||"map";
-    var nextAt=sectionOrder[name], prevAt=sectionOrder[prev];
-    body.setAttribute("data-move", nextAt==null||prevAt==null||nextAt>=prevAt?"forward":"back");
-    body.setAttribute("data-section", name);
-    body.classList.remove("is-switching");
-    if(name!==prev){
-
-      body.classList.add("is-switching");
-      clearTimeout(switchTimer);
-      switchTimer=setTimeout(function(){ body.classList.remove("is-switching"); }, 360);
-    }
-    mark(name);
-    var pop=document.getElementById("dock-pop");
-    if(pop) pop.hidden=true;
-    var more=document.getElementById("dock-more");
-    if(more) more.setAttribute("aria-expanded","false");
-    var settingsPanel=document.getElementById("settings-panel");
-    var countriesPanel=document.getElementById("countries-panel");
-    var accountPanel=document.getElementById("account-panel");
-    if(name!=="settings" && settingsPanel) settingsPanel.classList.remove("on");
-    if(name!=="catalog" && countriesPanel) countriesPanel.classList.remove("on");
-    if(accountPanel && name!=="settings") accountPanel.classList.remove("on");
-    if(name==="settings"){
-      var settings=document.getElementById("settings-btn");
-      if(settings) settings.click();
-    }
-    if(name==="catalog"){
-      var countries=document.getElementById("countries-open");
-      if(countries) countries.click();
-    }
-    var tabBtn=null;
-    if(name==="diary"){
-      tabBtn=document.querySelector('.tab[data-tab="past"]');
-      var sh=document.getElementById("sheet");
-      if(sh && window.matchMedia && !matchMedia("(min-width:768px)").matches){
-        sh.classList.remove("collapsed","low");
-        sh.classList.add("mid");
-        sh.style.height="62vh";
-      }
-    }
-    if(name==="map"){
-      tabBtn=document.querySelector('.tab[data-tab="future"]');
-      var mapSheet=document.getElementById("sheet");
-      if(mapSheet && window.matchMedia && !matchMedia("(min-width:768px)").matches){
-        mapSheet.classList.remove("collapsed","full","low");
-        mapSheet.classList.add("mid");
-        mapSheet.style.height="";
-      }
-    }
-    if(name==="diary" || name==="map"){
-      if(window.__routesForSection) window.__routesForSection(name);
-      else if(tabBtn && !tabBtn.classList.contains("on")) tabBtn.click();
-    }
-  }
-  document.getElementById("dock").addEventListener("click", function(e){
-    var button=e.target.closest("button");
-    if(!button) return;
-    if(button.id==="dock-more"){
-      var pop=document.getElementById("dock-pop");
-      pop.hidden=!pop.hidden;
-      button.setAttribute("aria-expanded", pop.hidden ? "false" : "true");
-      return;
-    }
-    if(button.getAttribute("data-section")) show(button.getAttribute("data-section"));
-  });
-  document.getElementById("dock-pop").addEventListener("click", function(e){
-    var button=e.target.closest("button");
-    if(button && button.getAttribute("data-section")) show(button.getAttribute("data-section"));
-  });
-  var accountLink=document.getElementById("set-account");
-  if(accountLink) accountLink.addEventListener("click", function(){
-    var account=document.getElementById("account-btn");
-    if(account) account.click();
-  });
-  body.setAttribute("data-section","map");
-  new MutationObserver(function(){ mark(body.dataset.section); }).observe(body,{attributes:true,attributeFilter:["data-section"]});
-})();
-</script>
-<script>
-(function(){
-  function lock(){
-    var d=document.getElementById("dock");
-    var sh=document.getElementById("sheet");
-    if(window.innerWidth>=768){
-      document.documentElement.style.setProperty("--rail","160px");
-      if(d){ d.style.width="160px"; d.style.left="0"; d.style.right="auto"; }
-      if(sh) sh.style.height="";
-    } else {
-      document.documentElement.style.setProperty("--rail","0px");
-      if(d){ d.style.width=""; d.style.left=""; d.style.right=""; }
-    }
-  }
-  lock();
-  window.addEventListener("resize", lock);
-  window.addEventListener("load", lock);
-})();
-</script>
-<script type="module" src="src/main.js?v=132"></script>
+<section id="stats-window" hidden></section>
+<section id="journey-window" hidden><div id="journey-body"></div></section>
+<script type="module" src="src/main.js?v=133"></script>
 <div id="undo-toast" hidden><span id="undo-text">Удалено</span><button type="button" id="undo-btn">Отменить</button></div>
 </body></html>

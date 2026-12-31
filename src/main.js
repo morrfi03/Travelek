@@ -1,5 +1,5 @@
 /* Точка входа. Части дневника — модули и импортируют друг друга.
    Сборки Vite нет: Layero отдаёт репозиторий как статику. */
-import "./gate.js?v=132";
-import "./app.js?v=132";
-import "./accounts.js?v=132";
+import "./gate.js?v=133";
+import "./app.js?v=133";
+import "./accounts.js?v=133";

@@ -1,11 +1,15 @@
+import { createWorkspace } from "./workspace.js";
 import { AIRPORTS, BUILTIN, CITIES, STATIONS, airportCodeOf, ensureFlightPairs, flightAllowed, hav, loadCatalog, planeNavWarnings } from "./catalog.js";
 import { ROUTES, assembleRoutes, deleted, drawNavZones, isStrictRoutes, loadAppSettings, loadDeleted, loadExtra, loadWorldPlaces, navLimitsOn, navZonesOn, norm, place, safeSetItem, saveAppSettings, saveDeleted, saveExtra, scheduleCloudSave, searchCatalog, setDeleted, setRoutes, shipNavWarnings, shownPlace, worldRegionMap } from "./cloud.js";
 import { CITY_LABELS, COLORS, buildGeoSync, buildYearFilter, carAllowed, datedPast, isFuture, modeFilter, pathKm, pumpRoads, reindexStations, roadCache, roadKey, roadQueue, setModeFilter, startTripPlay, stopTripPlay, trainAllowed, tripPlay, updateLiveTrip, yearFilter } from "./roads.js";
 import { createMap } from "./atlas.js";
 import { bindScreen } from "./screen.js";
-import { filterRoutes, rememberDeleted, removeTrip, upsertTrip, withoutRoute } from "./diary.js";
+import { describeTrip, filterRoutes, rememberDeleted, removeTrip, upsertTrip, withoutRoute } from "./diary.js";
 import { marksForTab, placesVisitKey, routeBagKey } from "./visit.js";
 "use strict";
+var transports={plane:"Самолёт",train:"Поезд",car:"Авто",bike:"Вело",walk:"Пешком",ship:"Паром"};
+var geoGeneration=0;
+var dateLabels=new Map<string,Intl.DateTimeFormat>();
 /* map */
 export var map;
 window.__onRoads=function(){
@@ -17,6 +21,7 @@ window.__onRoads=function(){
 try { map=createMap(); } finally { hideBoot(); }
 function startCatalog(){
   loadCatalog().then(function(){
+    geoGeneration++;
     reindexStations();
     if(typeof render==="function") render();
   });
@@ -316,28 +321,6 @@ function stackMapLayers(){
 }
 setInterval(function(){ if(nightOn) updateNightLayer(); }, 60000);
 
-/* ——— Подписи городов по всему видимому миру ——— */
-var labelRoutePts=[];
-function collectLabelPts(routes){
-  labelRoutePts=[];
-  routes.forEach(function(r){
-    var g=typeof buildGeoSync==="function"?buildGeoSync(r):null;
-    if(!g||!g.a) return;
-    labelRoutePts.push([g.a.lat,g.a.lng]);
-    if(g.b) labelRoutePts.push([g.b.lat,g.b.lng]);
-  });
-}
-function nearAnyRoute(lat,lng,maxKm){
-  maxKm=maxKm||400;
-  if(!labelRoutePts.length) return true;
-  var i,d;
-  for(i=0;i<labelRoutePts.length;i++){
-    d=hav({lat:lat,lng:lng},{lat:labelRoutePts[i][0],lng:labelRoutePts[i][1]});
-    if(d<=maxKm) return true;
-  }
-  return false;
-}
-
 export var layer=map.group().addTo(map);
 try{window.__travelekMapRoutesLayer=layer;}catch(e){}
 var labelsLayer=map.group().addTo(map);
@@ -407,6 +390,22 @@ function buildWorldLabels(){
 var UI={"en": {"Настройки": "Settings", "Тема": "Theme", "Тёмная": "Dark", "Светлая": "Light", "Как на устройстве": "System", "Язык": "Language", "Карта": "Map", "Глобус": "Globe", "Ночь на карте всегда включена. Глобус — шар: потяните, чтобы покрутить, двумя пальцами или +/− приблизьте. Железные дороги всегда по точной сети.": "Night on the map is always on. The globe is a sphere: drag to spin it, pinch or use +/− to zoom. Railways follow the real network.", "Сбросить мои маршруты": "Reset my routes", "Сброс — двойным нажатием.": "Reset needs a second tap.", "Нажмите ещё раз": "Tap again", "Пользовательское соглашение": "Terms of use", "Обработка персональных данных": "Privacy", "Сохранить настройки": "Save settings", "Закрыть": "Close", "Аккаунт": "Account", "Будущие": "Upcoming", "История": "History", "Ваши маршруты": "Your routes", "небо, км": "plane, km", "самолет, км": "plane, km", "поезд, км": "rail, km", "авто, км": "road, km", "Посещённые страны": "Countries visited", "Вы были тут?": "Were you here?", "Нет": "No", "Да, был(а)": "Yes, I was", "Ткните точку на карте": "Tap a point on the map", "Нет сети · карта из кэша": "Offline · cached map", "Войти": "Log in", "Выйти": "Log out", "Новый маршрут": "New route", "Самолёт": "Plane", "Поезд": "Train", "Авто": "Car", "Отмена": "Cancel", "Сохранить": "Save", "Дневник путешествий": "Travel diary", "самолёт, поезд и дорога": "plane, train and road", "Обновить по маршрутам": "Update from routes", "Найти страну…": "Find a country…", "Регион или город…": "Region or city…", "Считаются по маршрутам. Можно отметить и вручную.": "Counted from routes. You can also mark them yourself.", "Можно найти по городу.": "You can search by city.", "Ничего не найдено": "Nothing found", "Показать": "Show", "Скрыть": "Hide", "Имя": "Name", "Сохранить имя": "Save name", "Сменить пароль": "Change password", "Все аккаунты": "All accounts", "Новый аккаунт": "New account", "Создать аккаунт": "Create account", "Принимаю": "I accept", "пользовательское соглашение": "the terms of use", "и": "and", "политику обработки данных": "the privacy policy", "Каждый видит только свой дневник. Новый аккаунт создаёт только администратор.": "Each person sees only their own diary. Only the admin can create an account.", "Логин": "Username", "Пароль": "Password", "Тип": "Type", "Дата": "Date", "Время": "Time", "Откуда (аэропорт)": "From (airport)", "Куда (аэропорт)": "To (airport)", "Откуда (вокзал)": "From (station)", "Куда (вокзал)": "To (station)", "Откуда (порт / город)": "From (port / city)", "Куда (порт / город)": "To (port / city)", "Откуда (город / точка)": "From (city / point)", "Куда (город / точка)": "To (city / point)", "Только аэропорт: SVO, LED…": "Airport only: SVO, LED…", "Только вокзал…": "Station only…", "Город или 📍 на карте": "City or 📍 on the map", "Рейс": "Flight", "Поезд / номер": "Train / number", "Название (необязательно)": "Name (optional)", "Рейс / паром": "Sailing / ferry", "Комментарий (необязательно)": "Note (optional)", "Как ехали": "How you drove", "По дорогам": "By road", "Бездорожье (через точки)": "Off-road (via points)", "＋ Добавить маршрут": "＋ Add a route", "Тяните шар · +/− ближе": "Drag the globe · +/− to zoom", "Регионы России": "Regions of Russia", "Регионы Китая": "Regions of China", "стран": "countries", "регионов РФ": "Russian regions", "регионов Китая": "Chinese regions", "из": "of", "скоро": "soon", "км": "km", "Изменить": "Edit", "Удалить": "Delete", "Нет предстоящих маршрутов. Откройте «История» или добавьте новый.": "No upcoming routes. Open History or add one.", "В истории пока пусто": "Nothing in history yet", "Нет маршрутов": "No routes", "Администратор": "Admin", "Пользователь": "User", "админ · ": "admin · ", "маршрутов": "routes", "стран · ": "countries · ", "Пока только вы.": "Just you so far.", "Маршрутов пока нет": "No routes yet", "Список аккаунтов не загрузился.": "Could not load accounts.", "Нужно принять соглашение и политику": "Please accept the terms and the privacy policy", "Неверный логин или пароль": "Wrong username or password", "Пароль изменён": "Password changed", "Не удалось сменить пароль. Проверьте текущий.": "Could not change the password. Check the current one.", "Аккаунт создан. Теперь по этому логину можно войти с любого телефона.": "Account created. You can now log in from any phone.", "Не удалось создать": "Could not create the account", "Назад": "Back", "Дневник: ": "Diary: ", "Обработка данных": "Privacy", "Текущий пароль": "Current password", "Новый пароль, от 8 символов": "New password, 8+ characters", "Новый пароль ещё раз": "New password again", "Нажмите человека, чтобы открыть его дневник. Новый аккаунт сохраняется сразу на сайте, файл на GitHub для этого менять не нужно.": "Tap a person to open their diary. A new account is saved on the site at once — the GitHub file does not need to change.", "＋ Точка на карте": "＋ Point on the map", "Очистить точки": "Clear points", "Промежуточные точки (обойти лес/реку)": "Waypoints (around a forest or river)", "Для авто: 📍 — ткните точку на карте (Россия)": "For a car: 📍 — tap a point on the map", "Редактировать": "Edit", "Только администратор": "Admin only", "Только администратор может создавать аккаунты": "Only the admin can create accounts", "Карта или глобус": "Map or globe", "Все маршруты": "All routes", "Добавить": "Add", "день": "day", "дня": "days", "дней": "days", "час": "hour", "часа": "hours", "часов": "hours", "предстоящий": "upcoming", "предстоящих": "upcoming", "рейс": "flight", "рейса": "flights", "рейсов": "flights", "маршрут": "route", "маршрута": "routes", "мин": "min"}, "zh": {"Настройки": "设置", "Тема": "主题", "Тёмная": "深色", "Светлая": "浅色", "Как на устройстве": "跟随系统", "Язык": "语言", "Карта": "地图", "Глобус": "地球", "Ночь на карте всегда включена. Глобус — шар: потяните, чтобы покрутить, двумя пальцами или +/− приблизьте. Железные дороги всегда по точной сети.": "地图上的夜景始终开启。地球是个球体：拖动旋转，双指或 +/− 缩放。铁路按真实线路绘制。", "Сбросить мои маршруты": "清除我的路线", "Сброс — двойным нажатием.": "再点一次才会清除。", "Нажмите ещё раз": "再点一次", "Пользовательское соглашение": "用户协议", "Обработка персональных данных": "个人信息处理", "Сохранить настройки": "保存设置", "Закрыть": "关闭", "Аккаунт": "账户", "Будущие": "即将出发", "История": "历史", "Ваши маршруты": "您的路线", "небо, км": "飞行，公里", "поезд, км": "火车，公里", "авто, км": "驾车，公里", "Посещённые страны": "到过的国家", "Вы были тут?": "您来过这里吗？", "Нет": "否", "Да, был(а)": "是的，来过", "Ткните точку на карте": "点地图上的位置", "Нет сети · карта из кэша": "无网络 · 使用缓存地图", "Войти": "登录", "Выйти": "退出", "Новый маршрут": "新路线", "Самолёт": "飞机", "Поезд": "火车", "Авто": "汽车", "Отмена": "取消", "Сохранить": "保存", "Дневник путешествий": "旅行日记", "самолёт, поезд и дорога": "飞机、火车和公路", "Обновить по маршрутам": "按路线更新", "Найти страну…": "搜索国家…", "Регион или город…": "搜索地区或城市…", "Считаются по маршрутам. Можно отметить и вручную.": "按路线统计，也可以手动标记。", "Можно найти по городу.": "可以按城市查找。", "Ничего не найдено": "没有找到", "Показать": "显示", "Скрыть": "隐藏", "Имя": "名字", "Сохранить имя": "保存名字", "Сменить пароль": "修改密码", "Все аккаунты": "全部账户", "Новый аккаунт": "新账户", "Создать аккаунт": "创建账户", "Принимаю": "我接受", "пользовательское соглашение": "用户协议", "и": "和", "политику обработки данных": "个人信息政策", "Каждый видит только свой дневник. Новый аккаунт создаёт только администратор.": "每个人只能看到自己的日记。新账户只能由管理员创建。", "Логин": "登录名", "Пароль": "密码", "Тип": "类型", "Дата": "日期", "Время": "时间", "Откуда (аэропорт)": "出发（机场）", "Куда (аэропорт)": "到达（机场）", "Откуда (вокзал)": "出发（车站）", "Куда (вокзал)": "到达（车站）", "Откуда (порт / город)": "出发（港口 / 城市）", "Куда (порт / город)": "到达（港口 / 城市）", "Откуда (город / точка)": "出发（城市 / 地点）", "Куда (город / точка)": "到达（城市 / 地点）", "Только аэропорт: SVO, LED…": "仅限机场：SVO、LED…", "Только вокзал…": "仅限车站…", "Город или 📍 на карте": "城市或点地图 📍", "Рейс": "航班", "Поезд / номер": "车次", "Название (необязательно)": "名称（可选）", "Рейс / паром": "班次 / 渡轮", "Комментарий (необязательно)": "备注（可选）", "Как ехали": "怎么走的", "По дорогам": "沿公路", "Бездорожье (через точки)": "越野（经过地点）", "＋ Добавить маршрут": "＋ 添加路线", "Тяните шар · +/− ближе": "拖动地球 · +/− 缩放", "Регионы России": "俄罗斯地区", "Регионы Китая": "中国地区", "стран": "个国家", "регионов РФ": "个俄罗斯地区", "регионов Китая": "个中国地区", "из": "/", "скоро": "即将", "км": "公里", "Изменить": "编辑", "Удалить": "删除", "Нет предстоящих маршрутов. Откройте «История» или добавьте новый.": "没有即将出发的路线。打开「历史」或添加一条。", "В истории пока пусто": "历史里还是空的", "Нет маршрутов": "没有路线", "Администратор": "管理员", "Пользователь": "用户", "админ · ": "管理员 · ", "маршрутов": "条", "стран · ": "个国家 · ", "Пока только вы.": "目前只有您。", "Маршрутов пока нет": "还没有路线", "Список аккаунтов не загрузился.": "账户列表没有加载出来。", "Нужно принять соглашение и политику": "需要接受协议和隐私政策", "Неверный логин или пароль": "登录名或密码不正确", "Пароль изменён": "密码已修改", "Не удалось сменить пароль. Проверьте текущий.": "没能修改密码。请检查当前密码。", "Аккаунт создан. Теперь по этому логину можно войти с любого телефона.": "账户已创建。现在用这个登录名可以在任何手机上进入。", "Не удалось создать": "没能创建", "Назад": "返回", "Дневник: ": "日记：", "Обработка данных": "个人信息", "Текущий пароль": "当前密码", "Новый пароль, от 8 символов": "新密码，至少 8 位", "Новый пароль ещё раз": "再输入一次新密码", "Нажмите человека, чтобы открыть его дневник. Новый аккаунт сохраняется сразу на сайте, файл на GitHub для этого менять не нужно.": "点一个人即可打开他的日记。新账户会立刻保存在网站上，不必为此改 GitHub 上的文件。", "＋ Точка на карте": "＋ 地图上的点", "Очистить точки": "清除地点", "Промежуточные точки (обойти лес/реку)": "途经点（绕开森林或河流）", "Для авто: 📍 — ткните точку на карте (Россия)": "驾车：📍 — 在地图上点一个位置", "Редактировать": "编辑", "Только администратор": "仅管理员", "Только администратор может создавать аккаунты": "只有管理员能创建账户", "Карта или глобус": "地图或地球", "Все маршруты": "全部路线", "Добавить": "添加", "день": "天", "дня": "天", "дней": "天", "час": "小时", "часа": "小时", "часов": "小时", "предстоящий": "即将", "предстоящих": "即将", "рейс": "次", "рейса": "次", "рейсов": "次", "маршрут": "条", "маршрута": "条", "мин": "分钟"}};
 var REGIONS={"en": {"Адыгея": "Adygea", "Алтайский край": "Altai Krai", "Амурская область": "Amur Oblast", "Архангельская область": "Arkhangelsk Oblast", "Астраханская область": "Astrakhan Oblast", "Белгородская область": "Belgorod Oblast", "Брянская область": "Bryansk Oblast", "Бурятия": "Buryatia", "Владимирская область": "Vladimir Oblast", "Волгоградская область": "Volgograd Oblast", "Вологодская область": "Vologda Oblast", "Воронежская область": "Voronezh Oblast", "Дагестан": "Dagestan", "Донецкая Народная Республика": "Donetsk People's Republic", "Еврейская автономная область": "Jewish Autonomous Oblast", "Забайкальский край": "Zabaykalsky Krai", "Запорожская область": "Zaporizhzhia Oblast", "Ивановская область": "Ivanovo Oblast", "Ингушетия": "Ingushetia", "Иркутская область": "Irkutsk Oblast", "Кабардино-Балкария": "Kabardino-Balkaria", "Калининградская область": "Kaliningrad Oblast", "Калмыкия": "Kalmykia", "Калужская область": "Kaluga Oblast", "Камчатский край": "Kamchatka Krai", "Карачаево-Черкесия": "Karachay-Cherkessia", "Карелия": "Karelia", "Кемеровская область": "Kemerovo Oblast", "Кировская область": "Kirov Oblast", "Костромская область": "Kostroma Oblast", "Краснодарский край": "Krasnodar Krai", "Красноярский край": "Krasnoyarsk Krai", "Курганская область": "Kurgan Oblast", "Курская область": "Kursk Oblast", "Ленинградская область": "Leningrad Oblast", "Липецкая область": "Lipetsk Oblast", "Луганская Народная Республика": "Lugansk People's Republic", "Магаданская область": "Magadan Oblast", "Марий Эл": "Mari El", "Мордовия": "Mordovia", "Москва": "Moscow", "Московская область": "Moscow Oblast", "Мурманская область": "Murmansk Oblast", "Ненецкий автономный округ": "Nenets Autonomous Okrug", "Нижегородская область": "Nizhny Novgorod Oblast", "Новгородская область": "Novgorod Oblast", "Новосибирская область": "Novosibirsk Oblast", "Омская область": "Omsk Oblast", "Оренбургская область": "Orenburg Oblast", "Орловская область": "Oryol Oblast", "Пензенская область": "Penza Oblast", "Пермский край": "Perm Krai", "Приморский край": "Primorsky Krai", "Псковская область": "Pskov Oblast", "Республика Алтай": "Altai Republic", "Республика Башкортостан": "Bashkortostan", "Республика Коми": "Komi Republic", "Республика Крым": "Republic of Crimea", "Республика Северная Осетия-Алания": "North Ossetia–Alania", "Ростовская область": "Rostov Oblast", "Рязанская область": "Ryazan Oblast", "Самарская область": "Samara Oblast", "Санкт-Петербург": "Saint Petersburg", "Саратовская область": "Saratov Oblast", "Сахалинская область": "Sakhalin Oblast", "Свердловская область": "Sverdlovsk Oblast", "Севастополь": "Sevastopol", "Смоленская область": "Smolensk Oblast", "Ставропольский край": "Stavropol Krai", "Тамбовская область": "Tambov Oblast", "Татарстан": "Tatarstan", "Тверская область": "Tver Oblast", "Томская область": "Tomsk Oblast", "Тульская область": "Tula Oblast", "Тыва": "Tuva", "Тюменская область": "Tyumen Oblast", "Удмуртия": "Udmurtia", "Ульяновская область": "Ulyanovsk Oblast", "Хабаровский край": "Khabarovsk Krai", "Хакасия": "Khakassia", "Ханты-Мансийский автономный округ — Югра": "Khanty-Mansi Autonomous Okrug — Yugra", "Херсонская область": "Kherson Oblast", "Челябинская область": "Chelyabinsk Oblast", "Чечня": "Chechnya", "Чувашия": "Chuvashia", "Чукотский автономный округ": "Chukotka Autonomous Okrug", "Якутия": "Yakutia", "Ямало-Ненецкий автономный округ": "Yamalo-Nenets Autonomous Okrug", "Ярославская область": "Yaroslavl Oblast", "Аньхой": "Anhui", "Внутренняя Монголия": "Inner Mongolia", "Ганьсу": "Gansu", "Гирин": "Jilin", "Гуандун": "Guangdong", "Гуанси-Чжуанский автономный район": "Guangxi", "Гуйчжоу": "Guizhou", "Ляонин": "Liaoning", "Нинся-Хуэйский автономный район": "Ningxia", "Пекин": "Beijing", "Синьцзян-Уйгурский автономный район": "Xinjiang", "Сычуань": "Sichuan", "Тайвань": "Taiwan", "Тибетский автономный район": "Tibet", "Тяньцзинь": "Tianjin", "Фуцзянь": "Fujian", "Хайнань": "Hainan", "Хубэй": "Hubei", "Хунань": "Hunan", "Хэбэй": "Hebei", "Хэйлунцзян": "Heilongjiang", "Хэнань": "Henan", "Цзянси": "Jiangxi", "Цзянсу": "Jiangsu", "Цинхай": "Qinghai", "Чжэцзян": "Zhejiang", "Чунцин": "Chongqing", "Шанхай": "Shanghai", "Шаньдун": "Shandong", "Шаньси": "Shanxi", "Шэньси": "Shaanxi", "Юньнань": "Yunnan"}, "zh": {"Адыгея": "阿迪格", "Алтайский край": "阿尔泰边疆区", "Амурская область": "阿穆尔州", "Архангельская область": "阿尔汉格尔斯克州", "Астраханская область": "阿斯特拉罕州", "Белгородская область": "别尔哥罗德州", "Брянская область": "布良斯克州", "Бурятия": "布里亚特", "Владимирская область": "弗拉基米尔州", "Волгоградская область": "伏尔加格勒州", "Вологодская область": "沃洛格达州", "Воронежская область": "沃罗涅日州", "Дагестан": "达吉斯坦", "Донецкая Народная Республика": "顿涅茨克人民共和国", "Еврейская автономная область": "犹太自治州", "Забайкальский край": "外贝加尔边疆区", "Запорожская область": "扎波罗热州", "Ивановская область": "伊万诺沃州", "Ингушетия": "印古什", "Иркутская область": "伊尔库茨克州", "Кабардино-Балкария": "卡巴尔达-巴尔卡尔", "Калининградская область": "加里宁格勒州", "Калмыкия": "卡尔梅克", "Калужская область": "卡卢加州", "Камчатский край": "堪察加边疆区", "Карачаево-Черкесия": "卡拉恰伊-切尔克斯", "Карелия": "卡累利阿", "Кемеровская область": "克麦罗沃州", "Кировская область": "基洛夫州", "Костромская область": "科斯特罗马州", "Краснодарский край": "克拉斯诺达尔边疆区", "Красноярский край": "克拉斯诺亚尔斯克边疆区", "Курганская область": "库尔干州", "Курская область": "库尔斯克州", "Ленинградская область": "列宁格勒州", "Липецкая область": "利佩茨克州", "Луганская Народная Республика": "卢甘斯克人民共和国", "Магаданская область": "马加丹州", "Марий Эл": "马里埃尔", "Мордовия": "莫尔多瓦", "Москва": "莫斯科", "Московская область": "莫斯科州", "Мурманская область": "摩尔曼斯克州", "Ненецкий автономный округ": "涅涅茨自治区", "Нижегородская область": "下诺夫哥罗德州", "Новгородская область": "诺夫哥罗德州", "Новосибирская область": "新西伯利亚州", "Омская область": "鄂木斯克州", "Оренбургская область": "奥伦堡州", "Орловская область": "奥廖尔州", "Пензенская область": "奔萨州", "Пермский край": "彼尔姆边疆区", "Приморский край": "滨海边疆区", "Псковская область": "普斯科夫州", "Республика Алтай": "阿尔泰共和国", "Республика Башкортостан": "巴什科尔托斯坦", "Республика Коми": "科米共和国", "Республика Крым": "克里米亚共和国", "Республика Северная Осетия-Алания": "北奥塞梯-阿兰", "Ростовская область": "罗斯托夫州", "Рязанская область": "梁赞州", "Самарская область": "萨马拉州", "Санкт-Петербург": "圣彼得堡", "Саратовская область": "萨拉托夫州", "Сахалинская область": "萨哈林州", "Свердловская область": "斯维尔德洛夫斯克州", "Севастополь": "塞瓦斯托波尔", "Смоленская область": "斯摩棱斯克州", "Ставропольский край": "斯塔夫罗波尔边疆区", "Тамбовская область": "坦波夫州", "Татарстан": "鞑靼斯坦", "Тверская область": "特维尔州", "Томская область": "托木斯克州", "Тульская область": "图拉州", "Тыва": "图瓦", "Тюменская область": "秋明州", "Удмуртия": "乌德穆尔特", "Ульяновская область": "乌里扬诺夫斯克州", "Хабаровский край": "哈巴罗夫斯克边疆区", "Хакасия": "哈卡斯", "Ханты-Мансийский автономный округ — Югра": "汉特-曼西自治区—尤格拉", "Херсонская область": "赫尔松州", "Челябинская область": "车里雅宾斯克州", "Чечня": "车臣", "Чувашия": "楚瓦什", "Чукотский автономный округ": "楚科奇自治区", "Якутия": "雅库特", "Ямало-Ненецкий автономный округ": "亚马尔-涅涅茨自治区", "Ярославская область": "雅罗斯拉夫尔州", "Аньхой": "安徽", "Внутренняя Монголия": "内蒙古", "Ганьсу": "甘肃", "Гирин": "吉林", "Гуандун": "广东", "Гуанси-Чжуанский автономный район": "广西", "Гуйчжоу": "贵州", "Ляонин": "辽宁", "Нинся-Хуэйский автономный район": "宁夏", "Пекин": "北京", "Синьцзян-Уйгурский автономный район": "新疆", "Сычуань": "四川", "Тайвань": "台湾", "Тибетский автономный район": "西藏", "Тяньцзинь": "天津", "Фуцзянь": "福建", "Хайнань": "海南", "Хубэй": "湖北", "Хунань": "湖南", "Хэбэй": "河北", "Хэйлунцзян": "黑龙江", "Хэнань": "河南", "Цзянси": "江西", "Цзянсу": "江苏", "Цинхай": "青海", "Чжэцзян": "浙江", "Чунцин": "重庆", "Шанхай": "上海", "Шаньдун": "山东", "Шаньси": "山西", "Шэньси": "陕西", "Юньнань": "云南"}};
 var LEGAL_I18N={"ru": {"terms": "<p>Сервис «ТравелЕк» — личный дневник маршрутов: самолёт, поезд и автомобиль. Это не магазин и не платная услуга. Платы за вход нет.</p>\n      <h3>Аккаунт</h3>\n      <ul>\n        <li>Новый аккаунт создаёт только администратор и передаёт логин с паролем.</li>\n        <li>Нельзя входить в чужой дневник и передавать свой пароль другим людям.</li>\n        <li>Администратор может сменить пароль, ограничить доступ и удалить аккаунт.</li>\n      </ul>\n      <h3>Что вы добавляете</h3>\n      <ul>\n        <li>Маршруты, даты и отметки стран и регионов вы вносите сами. За их точность отвечаете вы.</li>\n        <li>Карта показывает границы в том виде, в каком они собраны для этого дневника. Это справочная схема, а не официальный документ.</li>\n        <li>Свои маршруты можно стереть двойным нажатием «Сбросить мои маршруты» в настройках.</li>\n      </ul>\n      <h3>Как есть</h3>\n      <p>Дневник даётся как есть. Администратор не обещает, что сервис будет работать без перерывов. Соглашение можно обновить: действующий текст открывается по ссылке в настройках и на экране входа. Вход с отмеченным согласием означает, что текст вам понятен и вы его принимаете.</p>", "privacy": "<p>Дневник обрабатывает только то, что нужно, чтобы пускать вас в свой аккаунт и показывать ваши маршруты. Рекламным сетям эти сведения не передаются.</p>\n      <h3>Какие данные</h3>\n      <ul>\n        <li>Логин, имя и хэш пароля.</li>\n        <li>Маршруты, отметки стран и регионов, статистика километров.</li>\n        <li>Технические записи в браузере: сессия входа и настройки карты.</li>\n      </ul>\n      <h3>Зачем и где лежат</h3>\n      <ul>\n        <li>Чтобы открыть ваш дневник и не смешивать его с чужим.</li>\n        <li>Копия хранится в браузере этого устройства и в общем хранилище дневников, чтобы тот же аккаунт открывался с другого устройства.</li>\n        <li>Администратор видит маршруты и сводную статистику аккаунтов, чтобы вести дневники и менять пароль, если вы попросите.</li>\n        <li>Пароль в открытом виде другим пользователям не показывается.</li>\n      </ul>\n      <h3>Срок и ваши права</h3>\n      <p>Данные хранятся, пока аккаунт нужен. Можно попросить администратора исправить имя, сменить пароль или удалить аккаунт вместе с маршрутами. Согласие даётся отметкой на экране входа. Если отозвать согласие, вход в дневник прекращается: без этих данных аккаунт не работает.</p>"}, "en": {"terms": "<p>Travelek is a personal diary of routes: plane, train and car. It is not a shop and not a paid service. Signing in is free.</p>\n<h3>Account</h3><ul>\n<li>Only the administrator creates a new account and gives out the username and password.</li>\n<li>Do not sign in to someone else's diary or give your password to other people.</li>\n<li>The administrator can change a password, limit access and delete an account.</li>\n</ul>\n<h3>What you add</h3><ul>\n<li>You enter routes, dates and country or region marks yourself. You are responsible for their accuracy.</li>\n<li>The map shows borders as they are drawn for this diary. It is a reference sketch, not an official document.</li>\n<li>You can erase your routes by double-tapping “Reset my routes” in settings.</li>\n</ul>\n<h3>As is</h3>\n<p>The diary is provided as is. The administrator does not promise uninterrupted service. The terms can be updated: the current text opens from settings and from the sign-in screen. Signing in with the box checked means you understand and accept the text.</p>", "privacy": "<p>The diary processes only what it needs to let you into your account and show your routes. This information is not sent to advertising networks.</p>\n<h3>Which data</h3><ul>\n<li>Username, name and a hash of the password.</li>\n<li>Routes, country and region marks, kilometre statistics.</li>\n<li>Technical notes in the browser: the sign-in session and map settings.</li>\n</ul>\n<h3>Why and where</h3><ul>\n<li>So your diary opens and is not mixed with someone else's.</li>\n<li>A copy is kept in this device's browser and in the shared diary storage, so the same account opens on another device.</li>\n<li>The administrator sees routes and summary statistics in order to run the diaries and change a password if you ask.</li>\n<li>The password is not shown in clear text to other users.</li>\n</ul>\n<h3>How long, and your rights</h3>\n<p>Data is kept while the account is needed. You can ask the administrator to correct the name, change the password or delete the account together with the routes. Consent is the tick on the sign-in screen. If you withdraw consent, you can no longer sign in: the account does not work without this data.</p>"}, "zh": {"terms": "<p>「旅行日记」是个人路线日记：飞机、火车和汽车。不是商店，也不是付费服务。登录不收费。</p>\n<h3>账户</h3><ul>\n<li>新账户只能由管理员创建，并由管理员把登录名和密码交给您。</li>\n<li>不能进入别人的日记，也不能把自己的密码交给别人。</li>\n<li>管理员可以修改密码、限制访问和删除账户。</li>\n</ul>\n<h3>您添加的内容</h3><ul>\n<li>路线、日期以及国家和地标记由您自己填写。内容是否准确由您负责。</li>\n<li>地图上的边界是为本日记整理的示意图，不是官方文件。</li>\n<li>可以在设置里对「清除我的路线」连点两次，删掉自己的路线。</li>\n</ul>\n<h3>按现状提供</h3>\n<p>日记按现状提供。管理员不保证服务从不中断。协议可以更新：现行文本在设置和登录页打开。勾选同意后登录，即表示您理解并接受该文本。</p>", "privacy": "<p>日记只处理让您进入自己的账户并显示路线所需要的信息。这些信息不会交给广告网络。</p>\n<h3>哪些数据</h3><ul>\n<li>登录名、名字和密码的哈希。</li>\n<li>路线、国家和地标记、公里统计。</li>\n<li>浏览器里的技术记录：登录会话和地图设置。</li>\n</ul>\n<h3>为什么、放在哪里</h3><ul>\n<li>为了打开您的日记，并且不和别人的混在一起。</li>\n<li>一份保存在这台设备的浏览器里，一份保存在日记的共享存储里，这样同一账户可以在另一台设备上打开。</li>\n<li>管理员能看到路线和汇总统计，以便管理日记，并在您要求时修改密码。</li>\n<li>密码不会以明文显示给其他用户。</li>\n</ul>\n<h3>保存多久，以及您的权利</h3>\n<p>在账户还需要时保存数据。您可以请管理员更正名字、修改密码，或连同路线一起删除账户。同意是登录页上的勾选。如果撤回同意，就不能再登录：没有这些数据，账户无法工作。</p>"}};
+Object.assign(UI.en, {
+  "Свернуть":"Minimize","Развернуть":"Maximize","Восстановить":"Restore","Поездка":"Trip",
+  "Открыть поездку":"Open trip","Без дат":"No dates","В планах":"Planned","Дни":"Days",
+  "Редактировать":"Edit","Добавить маршрут":"Add route","Изменить поездку":"Edit trip",
+  "На карте":"Show on map","Без данных о расстоянии":"Distance unavailable",
+  "Время в полёте":"Flight time","История поездки":"Trip history","Пунктов":"Stops",
+  "Страны и регионы":"Countries and regions","ч":"h","мин":"min","км":"km"
+});
+Object.assign(UI.zh, {
+  "Свернуть":"最小化","Развернуть":"最大化","Восстановить":"还原","Поездка":"行程",
+  "Открыть поездку":"查看行程","Без дат":"日期未定","В планах":"计划中","Дни":"天数",
+  "Редактировать":"编辑","Добавить маршрут":"添加路线","Изменить поездку":"编辑行程",
+  "На карте":"在地图上查看","Без данных о расстоянии":"距离未知",
+  "Время в полёте":"飞行时间","История поездки":"行程记录","Пунктов":"地点",
+  "Страны и регионы":"国家和地区","ч":"小时","мин":"分钟","км":"公里"
+});
 export function t(s){
   var lang=currentLang();
   if(!s || lang==="ru") return s||"";
@@ -863,25 +862,13 @@ function wordReis(n){ return n+" "+pluralRu(n,"рейс","рейса","рейс�
 function wordMarsh(n){ return n+" "+pluralRu(n,"маршрут","маршрута","маршрутов"); }
 
 function filtered(){
-  var tripIds=null;
-  if(activeTab==="trips"){
-    tripIds= {} as any;
-    loadTrips().forEach(function(tp){
-      if(selectedTripId && tp.id!==selectedTripId) return;
-      (tp.routes||[]).forEach(function(id){ tripIds[id]=1; });
-    });
+  if(selectedTripId){
+    const tp=loadTrips().find(t=>t.id===selectedTripId);
+    if(tp) return filterRoutes(tripRoutesFor(tp,null),"all",{mode:modeFilter});
+    selectedTripId=null;
   }
-  return filterRoutes(ROUTES.filter(function(r){
-    if(tripIds){ if(!tripIds[r.id]) return false; }
-    else if(selectedTripId){
-      var only=null, trips=loadTrips(), ti;
-      for(ti=0;ti<trips.length;ti++) if(trips[ti].id===selectedTripId) only=trips[ti];
-      if(only && (only.routes||[]).indexOf(r.id)<0) return false;
-    }
-    return true;
-  }), activeTab==="trips"?"all":activeTab, { year: typeof yearFilter!=="undefined"?yearFilter:"all", mode: typeof modeFilter!=="undefined"?modeFilter:"all" });
+  return filterRoutes(ROUTES,activeTab,{year:yearFilter,mode:modeFilter});
 }
-
 function routeRepeatKey(r){
   function endpoint(code,name){
     return String(code||name||"").trim().toLowerCase().replace(/\s+/g," ");
@@ -897,13 +884,14 @@ function routeRepeatKey(r){
 export function render(opts?){
   if(activeTab==="trips") activeTab="past";
   layer.clearLayers();
-  if(typeof collectLabelPts==="function") collectLabelPts(typeof filtered==="function"?filtered():ROUTES);
+
   var list=filtered(), kmP=0, kmT=0, kmC=0, bounds=[];
   var kmW=0,kmB=0,kmS=0,nP=0,nT=0,nC=0,nW=0,nB=0,nS=0;
-  var section=document.body.getAttribute("data-section");
-  var statList=section==="stats"?ROUTES:list;
+  const statList=list;
+  const geometry=new Map(list.map(r=>[r,buildGeoSync(r)] as const));
+  document.getElementById("exit-journey").hidden=!selectedTripId;
   statList.forEach(function(r){
-    var g=buildGeoSync(r); if(!g) return;
+    var g=geometry.get(r); if(!g) return;
     if(r.mode==="plane"){ kmP+=g.km; nP++; }
     else if(r.mode==="car"){ kmC+=g.km; nC++; }
     else if(r.mode==="walk"){ kmW+=g.km; nW++; }
@@ -919,13 +907,13 @@ export function render(opts?){
   var sTrips=document.getElementById("s-trips"); if(sTrips) sTrips.textContent=String(typeof loadTrips==="function"?loadTrips().length:0);
   var sCountries=document.getElementById("s-countries"); if(sCountries && typeof visited!=="undefined") sCountries.textContent=String(visited?visited.length:0);
   var sRoutes=document.getElementById("s-routes"); if(sRoutes) sRoutes.textContent=String(ROUTES.length);
-  var sFuture=document.getElementById("s-future"); if(sFuture) sFuture.textContent=String(ROUTES.filter(isFuture).length);
+  var futN=ROUTES.filter(isFuture).length;
+  var sFuture=document.getElementById("s-future"); if(sFuture) sFuture.textContent=String(futN);
   if(window.__fillAccount && document.getElementById("account-panel") && document.getElementById("account-panel").classList.contains("on")) window.__fillAccount();
   var sw=document.getElementById("s-walk"); if(sw) sw.textContent=Math.round(kmW).toLocaleString("ru-RU");
   var sb=document.getElementById("s-bike"); if(sb) sb.textContent=Math.round(kmB).toLocaleString("ru-RU");
   var ss=document.getElementById("s-ship"); if(ss) ss.textContent=Math.round(kmS).toLocaleString("ru-RU");
   var el;
-  var futN=ROUTES.filter(isFuture).length;
   var subEl=document.getElementById("subtitle");
   if(subEl) subEl.textContent=(function(){
     var total=ROUTES.length, fut=futN;
@@ -934,18 +922,16 @@ export function render(opts?){
     if(fut) s+=" · "+fut+" "+t("предстоящих");
     return s;
   })();
-  var fill=getComputedStyle(document.documentElement).getPropertyValue("--map-bg").trim()||"#0a0c10";
+  const light=document.documentElement.dataset.theme==="light";
   var routeCounts= {} as any;
   ROUTES.forEach(function(r){var k=routeRepeatKey(r);if(k&&k!==" ⇄ ")routeCounts[k]=(routeCounts[k]||0)+1;});
 
   list.forEach(function(r){
-    var g=buildGeoSync(r);
+    var g=geometry.get(r);
     var line=g&&g.coords&&g.coords.length>=2?g.coords:null;
     if(!line&&g&&g.a&&g.b) line=[[g.a.lat,g.a.lng],[g.b.lat,g.b.lng]];
     if(!line) return;
     var fut=isFuture(r);
-    var theme=document.documentElement.getAttribute("data-theme")||"dark";
-    var light=theme==="light";
     var col=light?"#0865f5":"#55b2ff";
     if(r.mode==="train") col=light?"#5841da":"#a490ff";
     else if(r.mode==="car"||r.mode==="walk"||r.mode==="bike") col=light?"#008666":"#38deb2";
@@ -986,7 +972,7 @@ export function render(opts?){
     jobs.push({a:p,b:q});
   }
   list.forEach(function(r){
-    var g=buildGeoSync(r);
+    var g=geometry.get(r);
     if(!g) return;
     if(g.hops && g.hops.length) g.hops.forEach(function(h){ addRoadJob(h[0], h[1]); });
     else if(g.needRoad) addRoadJob(place(r.from, r.fromCode), place(r.to, r.toCode));
@@ -1000,7 +986,7 @@ export function render(opts?){
   }
 
   var el=document.getElementById("list");
-  paintSheetList(el, list);
+  if(document.body.dataset.section==="diary") paintSheetList(el, list);
   lastBounds=bounds;
   (window as any).__mapInited=true;
   if(typeof buildYearFilter==="function") buildYearFilter();
@@ -1008,7 +994,9 @@ export function render(opts?){
   if(yf) yf.style.display=activeTab==="trips"?"none":"";
   var add2=document.getElementById("add-btn-2");
   if(add2) add2.textContent=t("Добавить поездку");
-  try{ fillUpcoming(list, totalKm); fillAnalytics(); }catch(e){}
+  fillUpcoming(list,totalKm);
+  if(workspace?.visible("stats")) {refillYears();fillAnalytics();}
+  if(detailId && workspace?.visible("journey")) paintJourney();
 }
 
 function routesForSection(name){
@@ -1016,7 +1004,11 @@ function routesForSection(name){
   if(!want) return;
   var tabs=document.querySelectorAll(".tab"), i;
   for(i=0;i<tabs.length;i++) tabs[i].classList.toggle("on", tabs[i].getAttribute("data-tab")===want);
-  if(activeTab===want) return;
+  if(selectedTripId){ selectedTripId=null; stopTripPlay(); }
+  else if(activeTab===want){
+    if(want==="past") paintSheetList(document.getElementById("list"),filtered());
+    return;
+  }
   activeTab=want;
   selectedId=null;
   sheetMore.on=false;
@@ -1099,6 +1091,7 @@ function fillAnalytics() {
         paintBadges([], {}, 0, {});
         return;
     }
+    document.querySelectorAll("#analytics .an-block").forEach(block=>block.classList.remove("is-off"));
     var years = {}, months = {}, modes: Record<string,number> = {};
     var firstYear = "", lastDate = "", cities = {};
     past.forEach(function (r) {
@@ -1120,9 +1113,11 @@ function fillAnalytics() {
         if (r.to)
             cities[r.to] = 1;
     });
-    var trips = typeof loadTrips === "function" ? loadTrips().length : 0;
-    var countries = typeof visited !== "undefined" && visited ? visited.length : 0;
-    var ru = typeof regionStats === "function" ? regionStats() : { got: 0, total: 0 };
+    const visibleIds=new Set(past.map(r=>r.id));
+    const trips=loadTrips().filter(tp=>tp.routes?.some(id=>visibleIds.has(id))).length;
+    const visitedPlaces=tripPlaces({},past,true);
+    const countries=visitedPlaces.countries.length;
+    const ru={got:visitedPlaces.regions.filter(id=>countryOfRid(id)==="RU").length,total:regionStats().total};
     var totalKm = 0;
     past.forEach(function (r) { var g = buildGeoSync(r); if (g && g.km)
         totalKm += g.km; });
@@ -1348,6 +1343,10 @@ function paintAirStats(past){
   });
   var airBox=document.getElementById("an-airlines");
   if(airBox){
+    if(!airBox._handlesLogoErrors){
+      airBox._handlesLogoErrors=true;
+      airBox.addEventListener("error",event=>{ if(event.target instanceof HTMLImageElement) event.target.remove(); },true);
+    }
     var aKeys=Object.keys(airlines).sort(function(a,b){ return airlines[b].n-airlines[a].n; });
     var aMax=aKeys.reduce(function(m,k){ return Math.max(m, airlines[k].n); },1);
     airBox.innerHTML=aKeys.length?aKeys.map(function(k){
@@ -1384,20 +1383,13 @@ function fillUpcoming(shown, km){
   var count=document.getElementById("up-count");
   if(!box) return;
   var trips=typeof loadTrips==="function"?loadTrips():[];
-  var future=trips.filter(function(tp){
-    var routes=tripRoutesFor(tp,"future");
-    return routes.length>0;
-  });
+  var future=trips.map(tp=>({tp,r:tripRoutesFor(tp,"future").sort(cmpDate)[0]}))
+    .filter(x=>x.r).sort((a,b)=>cmpDate(a.r,b.r));
   if(count) count.textContent=String(future.length);
   if(!future.length){ box.innerHTML='<div class="up-empty">Нет предстоящих поездок</div><button type="button" id="up-add" style="margin-top:8px">Добавить</button>'; return; }
-  box.innerHTML=future.slice(0,6).map(function(tp){
-    var routes=tripRoutesFor(tp,"future");
-    var r=routes[0]||{};
-    var d=r.date||"";
-    var days="";
-    if(d){ var diff=Math.ceil((new Date(d).getTime()-Date.now())/86400000); if(diff>=0) days=" · через "+diff+" дн."; }
-    return '<div class="up-item" data-trip="'+tp.id+'"><b>'+escLabel(tp.title||r.from+" → "+r.to)+'</b><span>'+(d||"")+(r.mode?" · "+r.mode:"")+days+'</span></div>';
-  }).join("");
+  box.innerHTML=future.slice(0,6).map(({tp,r})=>
+    '<button type="button" class="up-item" data-trip="'+escLabel(tp.id)+'"><b>'+escLabel(tp.title||r.from+" → "+r.to)+'</b><span>'+escLabel(prettyDate(r.date))+' · '+escLabel(t(transports[r.mode]||r.mode))+'</span></button>'
+  ).join("");
 }
 
 /* init */
@@ -1461,6 +1453,7 @@ if(modeFilterEl) modeFilterEl.addEventListener("click", function(e){
   setModeFilter(b.getAttribute("data-mode")||"all");
   var all=modeFilterEl.querySelectorAll("button");
   for(var mi=0;mi<all.length;mi++) all[mi].classList.toggle("on", all[mi]===b);
+  if(tripPlay.on) stopTripPlay();
   if(typeof render==="function") render();
 });
 (function bindMapFind(){
@@ -2004,14 +1997,22 @@ if(anMode) anMode.onchange=function(){ fillAnalytics(); };
 if(anReset) anReset.onclick=function(){ if(anYear) anYear.value=""; if(anMode) anMode.value=""; fillAnalytics(); };
 refillYears();
 var dq=document.getElementById("diary-q"), dm=document.getElementById("diary-mode");
-if(dq) dq.oninput=function(){ render(); };
-if(dm) dm.onchange=function(){ render(); };
+let diaryFrame=0;
+function searchDiary(){
+  if(diaryFrame) return;
+  diaryFrame=requestAnimationFrame(()=>{
+    diaryFrame=0;
+    paintSheetList(document.getElementById("list"),filtered());
+  });
+}
+if(dq) dq.oninput=searchDiary;
+if(dm) dm.onchange=searchDiary;
 var yearsBox=document.getElementById("an-years");
 if(yearsBox) yearsBox.addEventListener("click", function(e){
   var row=e.target.closest("[data-year]");
   if(!row) return;
   var y=row.getAttribute("data-year");
-  document.body.setAttribute("data-section","map");
+  workspace.desktop();
   var tab=document.querySelector('.tab[data-tab="past"]');
   if(tab && !tab.classList.contains("on")) tab.click();
   if(typeof yearFilter!=="undefined") { /* year filter is module state */ }
@@ -2028,7 +2029,7 @@ if(up){
   if(head) head.addEventListener("click", function(){ head.setAttribute("aria-expanded",String(!up.classList.toggle("collapsed"))); });
   up.addEventListener("click", function(e){
     var item=e.target.closest(".up-item");
-    if(item && item.getAttribute("data-trip")) openTripWindow({tripId:item.getAttribute("data-trip")});
+    if(item && item.getAttribute("data-trip")) openJourney(item.getAttribute("data-trip"));
     if(e.target.id==="up-add") openTripWindow();
   });
 }
@@ -3265,7 +3266,7 @@ export function syncVisited(){
     offRegions:offRegions,
     routes:typeof ROUTES!=="undefined"?ROUTES:[],
     trips:typeof loadTrips==="function"?loadTrips():[],
-    geo:geoMark
+    geo:geoGeneration+"|"+geoMark
   });
   if((syncVisited as any).memo && (syncVisited as any).memo.key===visitKey){
     visited=(syncVisited as any).memo.visited;
@@ -3720,12 +3721,15 @@ function bootGeo(){
   function finish(){
     if(--left>0) return;
     indexRegions();
+    geoGeneration++;
     bindRegionCities();
     syncVisited();
     if(typeof drawWorld==="function") drawWorld();
     drawCountries();
     renderCountryUi();
     if(typeof drawCityLabels==="function") drawCityLabels();
+    if(detailId && workspace?.visible("journey")) paintJourney();
+    if(workspace?.visible("stats")) fillAnalytics();
     if(typeof absorbRoute==="function" && tw && document.getElementById("trip-window") && document.getElementById("trip-window").classList.contains("on")){
       if(tw.routes) tw.routes.forEach(function(r){ absorbRoute(routeById(r.id)||r); });
       if(typeof previewTripPlaces==="function") previewTripPlaces();
@@ -4047,7 +4051,7 @@ function futurePlaces(){
 }
 function endpointBag(r){
   if(!r) return {countries:[], regions:[]};
-  var bagKey=routeBagKey(r);
+  var bagKey=geoGeneration+"|"+routeBagKey(r);
   if(r._bag && r._bagKey===bagKey && COUNTRY_LIST) return r._bag;
   var countries=[], regions=[], sc= {} as any, sr= {} as any;
   function hit(lat, lng){
@@ -4154,18 +4158,30 @@ function routeText(r) {
         '<button type="button" class="route-x icon-btn" data-route-del="' + r.id + '" data-i18n-title="Удалить" aria-label="' + t("Удалить") + '" title="' + t("Удалить") + '"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></button>' +
         modeMark(r.mode) + '<span>' + escLabel(shownPlace(r.from || "") + " → " + shownPlace(r.to || "")) + (r.date ? " · " + escLabel(r.date) : "") + '</span></div>';
 }
-var undoTimer=null, undoId=null;
+var undoTimer=null, undoId=null, undoRecord=null;
 function showUndo(id){
   undoId=id;
   var toast=document.getElementById("undo-toast");
   if(!toast) return;
   toast.hidden=false;
   if(undoTimer) clearTimeout(undoTimer);
-  undoTimer=setTimeout(function(){ toast.hidden=true; undoId=null; }, 5000);
+  undoTimer=setTimeout(function(){ toast.hidden=true; undoId=null; undoRecord=null; }, 5000);
 }
 function undoDelete(){
   if(!undoId) return;
   var id=undoId;
+  if(!undoRecord || undoRecord.owner!==localStorage.getItem("travelek-session")) return;
+  const {route,at,links}=undoRecord;
+  const extra=loadExtra(), trips=loadTrips();
+  if(route && !extra.some(r=>r.id===id)){
+    extra.splice(at,0,route);
+    saveExtra(extra);
+  }
+  for(const trip of trips){
+    if(links.has(trip.id) && !trip.routes.includes(id)) trip.routes.splice(links.get(trip.id),0,id);
+  }
+  if(links.size) saveTrips(trips);
+  undoRecord=null;
   var i=deleted.indexOf(id);
   if(i>=0) deleted.splice(i,1);
   saveDeleted(deleted);
@@ -4180,8 +4196,15 @@ function deleteRoute(id){
   if(!formAsk("Удалить маршрут?")) return;
   rememberDeleted(deleted, id).forEach(function(x){ if(deleted.indexOf(x)<0) deleted.push(x); });
   saveDeleted(deleted);
-  saveExtra(withoutRoute(loadExtra(), id));
+  const extra=loadExtra(), at=extra.findIndex(r=>r.id===id);
   var trips=loadTrips(), changed=false, ti, left;
+  const links=new Map<string,number>();
+  for(const tp of trips){
+    const index=(tp.routes||[]).indexOf(id);
+    if(index>=0) links.set(tp.id,index);
+  }
+  undoRecord={owner:localStorage.getItem("travelek-session"),route:extra[at],at,links};
+  saveExtra(withoutRoute(extra,id));
   for(ti=0;ti<trips.length;ti++){
     left=(trips[ti].routes||[]).filter(function(x){ return x!==id; });
     if(left.length!==(trips[ti].routes||[]).length){ trips[ti].routes=left; changed=true; }
@@ -4248,9 +4271,10 @@ function paintSheetList(el, list){
   var tab=activeTab;
   var nowY=String(new Date().getFullYear());
   var yf=typeof yearFilter!=="undefined"?yearFilter:"all";
+  const matchingIds=new Set(list.map(r=>r.id));
   var trips=loadTrips().filter(function(tp){
     if(tab!=="trips" && !tripInTab(tp, tab)) return false;
-    if((q || mf || modeFilter!=="all") && !list.some(r=>(tp.routes||[]).includes(r.id)) && !(q && !mf && modeFilter==="all" && String(tp.title||"").toLowerCase().includes(q))) return false;
+    if((q || mf || modeFilter!=="all") && !(tp.routes||[]).some(id=>matchingIds.has(id)) && !(q && !mf && modeFilter==="all" && String(tp.title||"").toLowerCase().includes(q))) return false;
     if(yf && yf!=="all" && tripYear(tp, tab)!==yf) return false;
     return true;
   });
@@ -4283,6 +4307,7 @@ function paintSheetList(el, list){
   }
   var loose=tab==="trips"?"":looseBlock(tab, list);
   if(!html && !loose){
+    el._signature=null;
     if(!(ROUTES||[]).length){
       el.innerHTML='<div class="empty-hero"><h3>'+t("Пока нет поездок")+'</h3><p>'+t("Добавьте первый маршрут — самолёт, поезд или авто.")+'</p><button type="button" id="empty-add">'+t("Добавить первую поездку")+'</button></div>';
     } else {
@@ -4291,6 +4316,8 @@ function paintSheetList(el, list){
     var ea=document.getElementById("empty-add"); if(ea) ea.onclick=function(){ openTripWindow(); };
     return;
   }
+  if(el._signature===html+loose && el.firstElementChild) return;
+  el._signature=html+loose;
   el.innerHTML=html+loose;
   var ids=[], rows=el.querySelectorAll(".row[data-id]"), ri;
   for(ri=0;ri<rows.length;ri++) ids.push(rows[ri].getAttribute("data-id"));
@@ -4307,7 +4334,7 @@ function paintSheetList(el, list){
       if(ev.target.closest(".edit,.del,[data-route-del],[data-route-edit]")) return;
       var id=row.getAttribute("data-id");
       selectedId=id;
-      document.body.setAttribute("data-section","map");
+      workspace.desktop();
       render();
       try{
         var r=null, i;
@@ -4355,52 +4382,21 @@ function paintSheetList(el, list){
       render();
     };
   });
-  if(tab==="trips"){
-    el.querySelectorAll("[data-card]").forEach(function(card){
-      card.onclick=function(ev){
-        if(ev.target.closest("[data-all],[data-show],[data-route-edit],[data-route-del],[data-trip-edit]")) return;
-        openTripWindow({tripId:card.getAttribute("data-card")});
-      };
-    });
-  } else {
-    el.querySelectorAll("[data-card]").forEach(function(card){
-      card.onclick=function(ev){
-        if(ev.target.closest("[data-all],[data-show],[data-route-edit],[data-route-del],[data-trip-edit]")) return;
-        var id=card.getAttribute("data-card");
-        if(!id || id==="loose") return;
-        selectedTripId=selectedTripId===id?null:id;
-        render();
-      };
-    });
-  }
-  el.querySelectorAll("[data-show]").forEach(function(btn){
-    btn.onclick=function(ev){
-      ev.stopPropagation();
-      selectedTripId=btn.getAttribute("data-show");
-      render();
-      if(typeof startTripPlay==="function") startTripPlay();
-    };
-  });
-  el.querySelectorAll("[data-trip-edit]").forEach(function(h){
-    h.onclick=function(ev){
-      ev.stopPropagation();
-      openTripWindow({tripId:h.getAttribute("data-trip-edit")});
-    };
+  el.querySelectorAll("button[data-card]").forEach(card=>{
+    card.onclick=()=>openJourney(card.dataset.card);
   });
 }
+var indexedRoutes, routesById;
 function routeById(id){
-  var i;
-  for(i=0;i<(ROUTES||[]).length;i++) if(ROUTES[i].id===id) return ROUTES[i];
-  return null;
+  if(indexedRoutes!==ROUTES || !routesById){
+    indexedRoutes=ROUTES;
+    routesById=new Map((ROUTES||[]).map(r=>[r.id,r]));
+  }
+  return routesById.get(id);
 }
 function routeKm(r){
   if(!r) return 0;
-  var key=r.mode+"|"+r.from+"|"+r.to+"|"+(r.date||"");
-  if(r._kmKey===key) return r._km;
-  var g=typeof buildGeoSync==="function"?buildGeoSync(r):null;
-  r._km=g?g.km:0;
-  r._kmKey=key;
-  return r._km;
+  return buildGeoSync(r)?.km||0;
 }
 function usedRouteIds(){
   var set= {} as any, trips=loadTrips(), i, j, ids;
@@ -4492,11 +4488,105 @@ function tripCover(tp: { title?: string; countries?: string[] }, routes: { mode?
   if(tp.countries?.includes("CN") || /китай|шанхай|china|shanghai/i.test(title)) return "shanghai";
   return routes.some(r=>r.mode==="plane") ? "flight" : "land";
 }
+function prettyDate(date:string){
+  if(!date) return "";
+  const d=new Date(date+"T00:00:00Z");
+  if(!Number.isFinite(+d)) return date;
+  const lang=currentLang();
+  if(!dateLabels.has(lang)) dateLabels.set(lang,new Intl.DateTimeFormat(lang,{day:"numeric",month:"short",year:"numeric",timeZone:"UTC"}));
+  return dateLabels.get(lang).format(d);
+}
+function rangeLabel(start,end){
+  return [prettyDate(start),end && end!==start?prettyDate(end):""].filter(Boolean).join(" — ");
+}
 function tripCard(tp, tab){
-  var routes=tripRoutesFor(tp, tab).slice().sort(cmpDate);
-  var places=tripPlaces(tp, routes, tab==="past" || tab==="future");
-  var block=countriesBlock(places.countries, places.regions, !!cardMore[tp.id]);
-  return '<article class="f-card'+(selectedTripId===tp.id?" on":"")+'" data-card="'+escLabel(tp.id)+'"><div aria-hidden="true" class="journey-cover '+tripCover(tp,routes)+'"></div><h4 data-trip-edit="'+tp.id+'">'+escLabel(tp.title||t("Поездка"))+'</h4>'+routes.map(routeText).join("")+statRow(kmOf(routes))+block.html+'<button type="button" class="more-link" data-show="'+tp.id+'">'+t("Показать")+'</button></article>';
+  const routes=tripRoutesFor(tp,tab).sort(cmpDate);
+  const a=routes[0], b=routes.at(-1), km=Math.round(routes.reduce((n,r)=>n+routeKm(r),0));
+  const places=routes.length>2?[a.from,a.to,"…",b.to]:[a?.from,a?.to,routes.length===2 && b.to].filter(Boolean);
+  const caption=places.map(p=>p==="…"?p:escLabel(shownPlace(p))).join(" → ");
+  return `<button type="button" class="f-card journey-card" data-card="${escLabel(tp.id)}">
+    <span class="journey-cover ${tripCover(tp,routes)}" aria-hidden="true"></span>
+    <span class="card-copy"><small>${escLabel(rangeLabel(a?.date,b?.arrDate||b?.date)||t("Без дат"))}</small>
+    <strong>${escLabel(tp.title||t("Поездка"))}</strong>
+    <span>${caption||escLabel(t("Открыть поездку"))}</span>
+    <span class="card-foot">${modeMark(a?.mode)}${t("Маршруты")} · ${routes.length}${km?"  ·  "+fmtKm(km)+" "+t("км"):""}</span></span>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>`;
+}
+
+var detailId:string;
+var workspace:ReturnType<typeof createWorkspace>;
+function openJourney(id:string){
+  if(!loadTrips().some(tp=>tp.id===id)) return;
+  detailId=id;
+  if(workspace.visible("journey")) paintJourney();
+  workspace.open("journey");
+  const content=document.getElementById("journey-body");
+  content.scrollTop=0;
+  document.getElementById("journey-window").focus({preventScroll:true});
+}
+function paintJourney(){
+  const tp=loadTrips().find(item=>item.id===detailId);
+  if(!tp){workspace.close("journey");return;}
+  const routes=tripRoutesFor(tp,null);
+  const summary=describeTrip(routes,routeKm);
+  const {history,km,start,end,days,minutes,modes,future,unknown}=summary;
+  const places=tripPlaces(tp,routes,false);
+  const block=countriesBlock(places.countries,places.regions,true);
+  const title=tp.title||t("Поездка");
+  workspace.setTitle(title);
+  const readOnly=window.__TRAVELEK_READONLY || document.body.matches(".ro,.foreign-diary");
+  const metric=(v,label)=>`<div><b>${v}</b><span>${t(label)}</span></div>`;
+  const length=n=>n?fmtKm(Math.round(n))+" "+t("км"):"—";
+  const timeline=history.map(({r,km,later})=>{
+    const route=[r.from,r.to].map(p=>escLabel(shownPlace(p||""))).join(" → ");
+    const flight=[r.flight && r.flight!=="Flight" && r.flight,r.airline,r.aircraft,r.fromCode && r.toCode && r.fromCode+" → "+r.toCode].filter(Boolean);
+    const time=[prettyDate(r.date),r.time].filter(Boolean).join(" ");
+    const arrival=[r.arrDate!==r.date && prettyDate(r.arrDate),r.arrTime].filter(Boolean).join(" ");
+    const meta=[t(transports[r.mode]||r.mode),km && length(km),r.airMin?fmtKm(Number(r.airMin))+" "+t("мин"):r.duration].filter(Boolean);
+    return `<li class="${later?"planned":""}">
+      <div class="leg-meta">${escLabel([time,arrival].filter(Boolean).join(" → ")||t("Без дат"))}${later?" · "+t("В планах"):""}</div>
+      <strong>${route}</strong><div>${escLabel(meta.join(" · "))}</div>
+      ${flight.length?"<div>"+escLabel(flight.join(" · "))+"</div>":""}
+      ${readOnly?"":`<button data-leg="${escLabel(r.id)}">${t("Редактировать")}</button><button class="remove-leg" data-remove="${escLabel(r.id)}">${t("Удалить")}</button>`}
+    </li>`;
+  }).join("");
+  const breakdown=[...modes].map(([key,v])=>`<div class="transport"><span>${modeMark(key)}${escLabel(t(transports[key]||key))} · ${v.count}</span><b>${length(v.km)}</b></div>`).join("");
+  const html=`<div class="journey-hero journey-cover ${tripCover(tp,routes)}"><div><span>${escLabel(rangeLabel(start,end))}</span><h2>${escLabel(title)}</h2></div></div>
+    <div class="trip-actions">
+    ${readOnly?"":`<button data-action="add">+ ${t("Добавить маршрут")}</button><button data-action="manage">${t("Изменить поездку")}</button>`}
+    ${history.length?`<button data-action="view">${t("На карте")}</button>`:""}</div>
+    <div class="trip-body">
+    <div class="trip-metrics">${metric(km?fmtKm(Math.round(km)):"—","км")}${metric(days||"—","Дни")}${metric(history.length,"Маршруты")}${metric(block.n,"Страны")}</div>
+    ${unknown?`<p>${t("Без данных о расстоянии")} · ${unknown}</p>`:""}
+    ${breakdown?`<div class="trip-breakdown">${breakdown}${minutes?`<div class="transport"><span>${t("Время в полёте")}</span><b>${Math.floor(minutes/60)} ${t("ч")} ${Math.round(minutes%60)} ${t("мин")}</b></div>`:""}</div>`:""}
+    <h3>${t("История поездки")}</h3>
+    ${timeline?`<p>${t("Пунктов")} · ${summary.places}  ·  ${t("В планах")} · ${future}</p><ol class="timeline">${timeline}</ol>`:`<p>${t("Нет маршрутов")}</p>`}
+    ${block.n?`<details class="trip-places"><summary>${t("Страны и регионы")} · ${block.n}</summary>${block.html}</details>`:""}</div>`;
+  const body=document.getElementById("journey-body");
+  if(body._signature!==html){
+    const wasOpen=body.querySelector("details")?.open;
+    body.innerHTML=html; body._signature=html;
+    if(wasOpen && body.querySelector("details")) body.querySelector("details").open=true;
+  }
+}
+function journeyAction(ev){
+  const b=ev.target.closest("button");
+  if(!b || !detailId) return;
+  if(b.dataset.action==="view"){
+    const id=detailId;
+    workspace.desktop();
+    selectedTripId=id;
+    setModeFilter("all");
+    modeFilterEl.querySelectorAll("button").forEach(el=>el.classList.toggle("on",el.dataset.mode==="all"));
+    render();
+    if(lastBounds.length) map.fitBounds(lastBounds,{padding:[64,100],maxZoom:6});
+    startTripPlay();
+    return;
+  }
+  if(window.__TRAVELEK_READONLY || document.body.matches(".ro,.foreign-diary")) return;
+  if(b.dataset.leg) openEdit(b.dataset.leg);
+  else if(b.dataset.remove) deleteRoute(b.dataset.remove);
+  else if(b.dataset.action==="add" || b.dataset.action==="manage") openTripWindow({tripId:detailId,manage:b.dataset.action==="manage"});
 }
 function looseBlock(tab, list){
   var used=usedRouteIds(), routes=[], i, tripCountries= {} as any, countries=[], regions=[], seen= {} as any;
@@ -4521,7 +4611,7 @@ function closeTripWindow(){
   if(w) w.classList.remove("on");
   var adsbBox=document.getElementById("tw-adsb");
   if(adsbBox){ adsbBox.hidden=true; adsbBox.innerHTML=""; }
-  if(selectedTripId){ selectedTripId=null; if(typeof render==="function") render(); }
+  if(selectedTripId){ selectedTripId=null;stopTripPlay();render(); }
 }
 function openTripWindow(seed?){
   seed=seed||{};
@@ -4530,8 +4620,7 @@ function openTripWindow(seed?){
   tw={id:existing?existing.id:null, title:existing?(existing.title||""):"", routes:[], countries:(existing&&existing.countries||[]).slice(), regions:(existing&&existing.regions||[]).slice(), focus:"", freeAll:false, editId:seed.editRoute?seed.editRoute.id:null, looseEdit:!!(seed.editRoute && !existing)};
   if(existing){
     (existing.routes||[]).forEach(function(id){
-      var r=null, k;
-      for(k=0;k<(ROUTES||[]).length;k++) if(ROUTES[k].id===id) r=ROUTES[k];
+      var r=routeById(id);
       if(r) tw.routes.push({saved:true, id:r.id, mode:r.mode, from:r.from, to:r.to, date:r.date, time:r.time||"", fromCode:r.fromCode||"", toCode:r.toCode||"", coords:r.coords||null});
     });
     tw.routes.forEach(function(r){ absorbRoute(routeById(r.id)||r); });
@@ -4544,7 +4633,9 @@ function openTripWindow(seed?){
   if(both) both.checked=false;
   if(backDate) backDate.hidden=true;
   var dt=document.getElementById("tw-date") as HTMLInputElement;
-  if(dt && !existing && !seed.editRoute) dt.value="";
+  if(dt) dt.value="";
+  if(backDate) backDate.value="";
+  twPick=null; pickedAir=null; carWaypoints=[]; editingId=null;
   if(seed.editRoute){
     var er=seed.editRoute;
     editingId=er.id;
@@ -4568,13 +4659,13 @@ function openTripWindow(seed?){
     if(typeof updateLabels==="function") updateLabels();
   }
   var del=document.getElementById("tw-delete");
-  if(del) del.hidden=!existing;
+  if(del) del.hidden=!existing || !seed.manage;
   var title=document.getElementById("tw-title");
-  if(title) title.textContent=existing?t("Поездка"):(seed.editRoute?t("Редактировать"):t("Добавить поездку"));
+  if(title) title.textContent=seed.editRoute?t("Редактировать"):existing?t(seed.manage?"Изменить поездку":"Добавить маршрут"):t("Добавить поездку");
   paintTripWindow();
-  if(typeof (window as any).showTwStep==="function") (window as any).showTwStep(1);
+  window.showTwStep(seed.manage?3:1);
   var w=document.getElementById("trip-window");
-  if(w){ w.classList.toggle("tw-loose", !!tw.looseEdit); w.classList.add("on"); }
+  if(w){ w.classList.toggle("tw-loose", !!tw.looseEdit); w.classList.add("on"); document.getElementById("tw-close").focus({preventScroll:true}); }
   formWarnKey="";
   formNote("");
   if(typeof loadTripSchedule==="function") loadTripSchedule();
@@ -5170,6 +5261,7 @@ function bindTripWindow(){
   }
   function showTwStep(n){
     n=Math.max(1, Math.min(3, n||1));
+    w.querySelector(".tw-body").scrollTop=0;
     document.querySelectorAll(".tw-pane").forEach(function(pane){
       if(String(pane.getAttribute("data-pane"))===String(n)) pane.removeAttribute("hidden");
       else pane.setAttribute("hidden","");
@@ -5334,6 +5426,10 @@ function bindTripWindow(){
       if(toEl) toEl.value="";
       var typed=document.getElementById("tw-flight") as HTMLInputElement;
       if(typed) typed.value="";
+      if(dateEl) dateEl.value="";
+      document.getElementById("tw-time").value="";
+      if(both) both.checked=false;
+      if(backDateEl){backDateEl.hidden=true;backDateEl.value="";}
       if(tw) (tw as any).editId=null;
       editingId=null;
     }
@@ -5433,6 +5529,7 @@ function bindTripWindow(){
     if(!(tw.looseEdit && !tw.id)) saveTrips(upsertTrip(loadTrips(), {id:tid, title:title, countries:tw.countries.slice(), regions:tw.regions.slice(), routes:ids}));
     closeTripWindow();
     render();
+    if(!tw.looseEdit) openJourney(tid);
     });
   };
   document.getElementById("tw-delete").onclick=function(){
@@ -5643,3 +5740,13 @@ bindTripWindow();
   if(typeof applyI18n==="function") applyI18n();
 })();
 
+
+
+workspace=createWorkspace({
+  t, settings:openSettings, cancelEditor:closeTripWindow, journey:paintJourney,
+  stats:()=>{refillYears();fillAnalytics();},
+  section:routesForSection,
+  endTrip:()=>{detailId=null;document.getElementById("journey-body").replaceChildren();document.getElementById("journey-body")._signature=null;}
+});
+document.getElementById("journey-body").onclick=journeyAction;
+document.getElementById("exit-journey").onclick=()=>workspace.desktop();

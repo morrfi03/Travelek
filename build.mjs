@@ -1,6 +1,5 @@
-/* Проверка частей дневника. Сплошной travelek.js больше не собирается.
-   Запуск: node build.mjs
-   package.json нет специально: из-за него Layero уходит в режим Vite. */
+/* Проверка синтаксиса и зависимостей модулей перед публикацией в Layero.
+   Запуск: node build.mjs */
 import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, normalize } from "node:path";
@@ -18,6 +17,7 @@ const files = [
   "src/screen.js",
   "src/when.js",
   "src/diary.js",
+  "src/workspace.js",
   "src/visit.js",
   "src/model.js",
   "src/store.js",
