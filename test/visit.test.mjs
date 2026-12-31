@@ -285,3 +285,12 @@ test("89 регионов России переходят одним списк�
 
 
 
+
+test("selected upcoming trip includes completed legs and excludes other trips",()=>{
+  const korea={...futureRoute,countries:["KR"]};
+  const result=marks("future",[pastRoute,korea,futureRegion],{
+    trips:[{id:"tour",routes:["p1","f1"]}],selectedTripId:"tour"
+  });
+  assert.deepEqual(result.countries,["IT","KR"]);
+  assert.notEqual(routeBagKey(korea),routeBagKey({...korea,waypoints:[{lat:36,lng:127}]}));
+});

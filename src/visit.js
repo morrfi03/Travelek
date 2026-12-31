@@ -1,4 +1,4 @@
-import { datedPast, isFuture } from "./when.js?v=134";
+import { datedPast, isFuture } from "./when.js?v=135";
 export function countriesToPaint(countries, regions) {
     const out = [];
     const seen = {};
@@ -45,6 +45,7 @@ export function routeBagKey(route) {
         route.fromCode || "",
         route.toCode || "",
         route.mode || "",
+        (route.waypoints || []).map(pointSig).join(";"),
         ends
     ].join("|");
 }
@@ -97,8 +98,10 @@ export function regionMatches(marks, entity) {
 export function marksForTab(opt) {
     const tab = opt.tab === "future" ? "future" : "past";
     const other = tab === "future" ? "past" : "future";
-    const routes = opt.routes || [];
-    const trips = opt.trips || [];
+    const selected = opt.selectedTripId;
+    const trips = (opt.trips || []).filter(t => t && (!selected || t.id === selected));
+    const ids = new Set(trips.flatMap(t => t.routes || []));
+    const routes = (opt.routes || []).filter(r => r && (!selected || ids.has(r.id)));
     const countryOf = opt.countryOf || countryOfId;
     const offC = opt.offCountries || [];
     const offR = opt.offRegions || [];
@@ -137,6 +140,8 @@ export function marksForTab(opt) {
                 pastRegion[id] = true; });
     });
     function onTab(route, which) {
+        if (selected)
+            return which === tab;
         if (which === "future")
             return isFuture(route);
         return datedPast(route);
@@ -152,7 +157,7 @@ export function marksForTab(opt) {
     function addR(id, auto) {
         if (!id || seenR[id] || offR.indexOf(id) >= 0)
             return;
-        if (tab === "past" && futureRegion[id] && !pastRegion[id])
+        if (!selected && tab === "past" && futureRegion[id] && !pastRegion[id])
             return;
         const parent = countryOf(id);
         if (parent && offC.indexOf(parent) >= 0)
@@ -170,7 +175,7 @@ export function marksForTab(opt) {
         (route.countries || []).forEach(function (id) { addC(id, true); });
         (route.regions || []).forEach(function (id) { addR(id, true); });
     });
-    if (tab === "past") {
+    if (!selected && tab === "past") {
         (opt.manualCountries || []).forEach(function (id) { addC(id, false); });
         (opt.manualRegions || []).forEach(function (id) { addR(id, false); });
     }

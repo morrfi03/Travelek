@@ -810,6 +810,9 @@ export function place(name, code?){
     s = STATIONS[i];
     if(norm(s.n)===k || norm(s.id)===k) return {lat:s.lat,lng:s.lng,label:s.n};
   }
+  // An exact catalogued town wins over an airport name containing the town.
+  const town=worldPlace(name,code);
+  if(town && (code || foldQ(town.label)===foldQ(name).replace(/,\s*[a-z]{2}$/,""))) return town;
   for(i=0;i<AIRPORTS.length;i++){
     a = AIRPORTS[i];
     if(norm(a.n)===k || norm(airportLabel(a))===k || norm(airportLabel(a)+" ("+a.code+")")===k || norm(a.n+" ("+a.code+")")===k)
@@ -834,8 +837,7 @@ export function place(name, code?){
     c = CITIES[i];
     if(nameHas(norm(c.n), k)) return {lat:c.lat,lng:c.lng,label:c.n};
   }
-  var worldHit=worldPlace(name, code);
-  if(worldHit) return worldHit;
+  if(town) return town;
   return null;
 }
 
@@ -1120,7 +1122,6 @@ function loadWorldPlacesMain(){
       if(ai<WORLD.air.length || ci<WORLD.cities.length) setTimeout(step, 0);
       else {
         WORLD.ready=true; window.dispatchEvent(new Event("citiesready"));
-        ui.render();
       }
     }
     setTimeout(step, 0);
@@ -1157,7 +1158,6 @@ export function loadWorldPlaces(){
     WORLD.cb=data.cb||{};
     WORLD.ready=true; window.dispatchEvent(new Event("citiesready"));
     try{ w.terminate(); }catch(err){}
-    ui.render();
   };
 }
 

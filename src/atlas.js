@@ -1,6 +1,7 @@
-import { seams } from "./atlas-seams.js?v=134";
-import { ATLAS_G as G } from "../geo/atlas-data.js?v=134";
-import { countriesToPaint, regionMatches } from "./visit.js?v=134";
+import { Network } from "./route-network.js?v=135";
+import { seams } from "./atlas-seams.js?v=135";
+import { ATLAS_G as G } from "../geo/atlas-data.js?v=135";
+import { countriesToPaint, regionMatches } from "./visit.js?v=135";
 var api = (function () {
     var PI = Math.PI, D2R = PI / 18000; // координаты хранятся в сотых долях градуса
     var $ = function (id) { return document.getElementById(id); };
@@ -1043,131 +1044,26 @@ var api = (function () {
             }
             showTip(tip, box, e, i);
         }
-        var netGraphs = {};
-        function km2(a, b) {
-            var R = 6371, p1 = a[0] * PI / 180, p2 = b[0] * PI / 180, dp = (b[0] - a[0]) * PI / 180, dl = (b[1] - a[1]) * PI / 180;
-            var s = Math.sin(dp / 2) * Math.sin(dp / 2) + Math.cos(p1) * Math.cos(p2) * Math.sin(dl / 2) * Math.sin(dl / 2);
-            return 2 * R * Math.asin(Math.min(1, Math.sqrt(s)));
-        }
-        function graphOf(key) {
-            if (netGraphs[key])
-                return netGraphs[key];
-            var L = null, i;
-            for (i = 0; i < LAYERS.length; i++)
-                if (LAYERS[i].key === key && (LAYERS[i].rank || 0) === 0)
-                    L = LAYERS[i];
-            if (!L)
-                return null;
-            if (!L.ready)
-                load(L);
-            if (!L.ready || !L.n)
-                return null;
-            var snap = 0.12, nodes = {}, edges = [], adj = {}, grid = {};
-            function nid(lat, lng) { return Math.round(lat / snap) + ":" + Math.round(lng / snap); }
-            function touch(id, lat, lng) {
-                if (!nodes[id]) {
-                    nodes[id] = { lat: lat, lng: lng };
-                    var cell = Math.floor(lat) + ":" + Math.floor(lng);
-                    (grid[cell] = grid[cell] || []).push(id);
-                }
-            }
-            for (i = 0; i < L.n; i++) {
-                var s0 = L.ps[i], m = L.pl[i];
-                if (m < 2)
-                    continue;
-                var aLat = L.gy[s0], aLng = L.gx[s0], bLat = L.gy[s0 + m - 1], bLng = L.gx[s0 + m - 1];
-                var ia = nid(aLat, aLng), ib = nid(bLat, bLng);
-                if (ia === ib)
-                    continue;
-                touch(ia, aLat, aLng);
-                touch(ib, bLat, bLng);
-                var pts = new Array(m), j;
-                for (j = 0; j < m; j++)
-                    pts[j] = [L.gy[s0 + j], L.gx[s0 + j]];
-                var idx = edges.length;
-                edges.push({ a: ia, b: ib, w: km2([aLat, aLng], [bLat, bLng]) || 0.1, pts: pts });
-                (adj[ia] = adj[ia] || []).push(idx);
-                (adj[ib] = adj[ib] || []).push(idx);
-            }
-            netGraphs[key] = { nodes: nodes, edges: edges, adj: adj, grid: grid };
-            return netGraphs[key];
-        }
-        function nearestNode(g, lat, lng) {
-            var best = null, bd = 140, cy, cx, arr, i, id, n, d;
-            for (cy = Math.floor(lat) - 1; cy <= Math.floor(lat) + 1; cy++) {
-                for (cx = Math.floor(lng) - 1; cx <= Math.floor(lng) + 1; cx++) {
-                    arr = g.grid[cy + ":" + cx];
-                    if (!arr)
-                        continue;
-                    for (i = 0; i < arr.length; i++) {
-                        id = arr[i];
-                        n = g.nodes[id];
-                        d = km2([lat, lng], [n.lat, n.lng]);
-                        if (d < bd) {
-                            bd = d;
-                            best = id;
-                        }
-                    }
-                }
-            }
-            return best;
-        }
+        const graphs = new Map();
         function traceKey(key, lat1, lng1, lat2, lng2) {
-            var g = graphOf(key);
-            if (!g)
-                return null;
-            var start = nearestNode(g, lat1, lng1), goal = nearestNode(g, lat2, lng2);
-            if (!start || !goal || start === goal)
-                return null;
-            var open = [start], gscore = {}, prev = {}, seen = {}, guard = 0, i, bi, b, id, f, cur, list, e, nxt, ng;
-            gscore[start] = 0;
-            while (open.length && guard++ < 7000) {
-                bi = 0;
-                b = 1e18;
-                for (i = 0; i < open.length; i++) {
-                    id = open[i];
-                    f = gscore[id] + km2([g.nodes[id].lat, g.nodes[id].lng], [g.nodes[goal].lat, g.nodes[goal].lng]);
-                    if (f < b) {
-                        b = f;
-                        bi = i;
+            let graph = graphs.get(key);
+            if (!graph) {
+                const layers = LAYERS.filter(l => l.key === key);
+                if (!layers.length)
+                    return null;
+                graph = new Network();
+                for (const layer of layers) {
+                    if (!layer.ready)
+                        load(layer);
+                    for (let i = 0; i < layer.n; i++) {
+                        let prev;
+                        for (let j = layer.ps[i], end = j + layer.pl[i]; j < end; j++)
+                            prev = graph.add(layer.gy[j], layer.gx[j], prev);
                     }
                 }
-                cur = open.splice(bi, 1)[0];
-                if (cur === goal)
-                    break;
-                if (seen[cur])
-                    continue;
-                seen[cur] = 1;
-                list = g.adj[cur] || [];
-                for (i = 0; i < list.length; i++) {
-                    e = g.edges[list[i]];
-                    nxt = e.a === cur ? e.b : e.a;
-                    ng = gscore[cur] + e.w;
-                    if (gscore[nxt] == null || ng < gscore[nxt]) {
-                        gscore[nxt] = ng;
-                        prev[nxt] = { from: cur, edge: list[i] };
-                        open.push(nxt);
-                    }
-                }
+                graphs.set(key, graph);
             }
-            if (gscore[goal] == null)
-                return null;
-            var straight = km2([lat1, lng1], [lat2, lng2]);
-            if (gscore[goal] > Math.max(90, straight * 2.6))
-                return null;
-            var parts = [], walk = goal;
-            while (prev[walk]) {
-                e = g.edges[prev[walk].edge];
-                parts.push(e.a === prev[walk].from ? e.pts : e.pts.slice().reverse());
-                walk = prev[walk].from;
-            }
-            parts.reverse();
-            var out = [[lat1, lng1]], q;
-            for (i = 0; i < parts.length; i++)
-                for (q = 0; q < parts[i].length; q++)
-                    out.push(parts[i][q]);
-            out.push([lat2, lng2]);
-            return out;
+            return graph.trace([lat1, lng1], [lat2, lng2]);
         }
         return {
             resize: resize, draw: schedule, drawNow: draw, paintRoutes: schedule, paintColors: function () { draw(); }, zoomAt: zoomAt, kMin: kMin,
@@ -1910,6 +1806,10 @@ var api = (function () {
         function paintRoutes() {
             if (mode !== "globe")
                 return;
+            if (moving || spinning) {
+                schedule();
+                return;
+            }
             if (!gBaseOk || gBase.width !== cv.width || gBase.height !== cv.height) {
                 draw(hq(), false);
                 return;
@@ -2616,13 +2516,22 @@ var api = (function () {
             });
             if (!(minX <= maxX))
                 return;
-            var vw = Math.max(48, s.x - padX * 2), vh = Math.max(48, s.y - padY * 2);
+            let left = padX, right = padX, top = padY, bottom = padY;
+            if (opts.journey) {
+                const mobile = s.x < 768;
+                left = mobile ? 24 : Math.min(210, s.x * .26);
+                right = mobile ? 54 : 75;
+                top = Math.min(187, s.y * .28);
+                bottom = Math.min(mobile ? 280 : 215, s.y * .34);
+            }
+            var vw = Math.max(48, s.x - left - right), vh = Math.max(48, s.y - top - bottom);
             var dw = Math.max(8, maxX - minX), dh = Math.max(8, maxY - minY);
             var nk = Math.min(vw / dw, vh / dh) * 4000 / s.x;
             var cap = kFromZoom(opts.maxZoom || 8);
             if (nk > cap)
                 nk = cap;
-            views.flat.setCenterFromFlat((minX + maxX) / 2, (minY + maxY) / 2, nk);
+            const scale = s.x * Math.max(views.flat.kMin(), nk) / 4000;
+            views.flat.setCenterFromFlat((minX + maxX + (right - left) / scale) / 2, (minY + maxY + (bottom - top) / scale) / 2, nk);
             afterView();
         };
         facade.setAirports = function () { facade._airports = null; };
@@ -2682,8 +2591,8 @@ var api = (function () {
                     if (views.flat.warm)
                         views.flat.warm(key);
                     views.flat.setShow(key, !!netWant[key]);
-                    if (key === "rd" && window.__onRoads)
-                        window.__onRoads();
+                    if (window.__onRoads)
+                        window.__onRoads(key);
                 }
                 var bag = key === "rd" ? window.ATLAS_ROADS : window.ATLAS_RAILS;
                 if (bag) {
@@ -2707,6 +2616,21 @@ var api = (function () {
                 one("rl", !!opts.rails);
         };
         facade.prepareNetwork = function () { facade.setNetwork({ roads: false, rails: false }); };
+        // Spatial index of the unchanged land polygons. Unlike hover picking,
+        // water checks must not snap offshore coordinates to a nearby region.
+        const landCells = new Map();
+        facade.onLand = (lat, lng) => {
+            const x = Math.floor(lng), y = Math.floor(lat), key = y * 400 + x;
+            let ids = landCells.get(key);
+            if (!ids) {
+                ids = byLayer.W.concat(byLayer.R).filter(i => {
+                    const b = ents[i].bb;
+                    return b[0] <= (x + 1) * 100 && b[2] >= x * 100 && b[1] <= (y + 1) * 100 && b[3] >= y * 100;
+                });
+                landCells.set(key, ids);
+            }
+            return ids.some(i => inside(ents[i], lng * 100, lat * 100));
+        };
         facade.traceNetwork = function (modeName, lat1, lng1, lat2, lng2) {
             if (!views.flat.trace)
                 return null;
@@ -2761,7 +2685,16 @@ var api = (function () {
                     x._el.parentNode.removeChild(x._el); });
             redraw();
         };
-        hooks.paint = function (ctx, moving = false) { paintAll(ctx, moving); };
+        const routes = document.createElement("canvas");
+        routes.id = "atlas-routes";
+        routes.style.cssText = "position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3";
+        root.appendChild(routes);
+        const overlay = routes.getContext("2d");
+        hooks.paint = function (ctx, moving = false) {
+            if (ctx.canvas.id !== (mode === "flat" ? "cvF" : "cvG"))
+                return;
+            paintAll(ctx, moving);
+        };
         function eachFeat(fn) {
             facade._groups.forEach(function (g) { (g._layers || []).forEach(fn); });
             facade._extras.forEach(fn);
@@ -2781,8 +2714,27 @@ var api = (function () {
             labelBoxes.length = 0;
             labelSize = size();
             ctx.save();
-            eachFeat(function (f) { if (f && f.kind !== "marker")
-                strokeFeat(ctx, f); });
+            const lines = [], dots = [];
+            eachFeat(f => {
+                if (!f || f.kind === "marker")
+                    return;
+                if (f.style?.pane === "routePane")
+                    (f.kind === "line" ? lines : dots).push(f);
+                else
+                    strokeFeat(ctx, f);
+            });
+            const w = Math.round(labelSize.x * Math.min(2, window.devicePixelRatio || 1));
+            const h = Math.round(labelSize.y * Math.min(2, window.devicePixelRatio || 1));
+            if (routes.width !== w || routes.height !== h) {
+                routes.width = w;
+                routes.height = h;
+            }
+            overlay.setTransform(w / labelSize.x, 0, 0, h / labelSize.y, 0, 0);
+            overlay.clearRect(0, 0, labelSize.x, labelSize.y);
+            for (const line of lines)
+                strokeFeat(overlay, line);
+            for (const dot of dots)
+                strokeFeat(overlay, dot);
             ctx.restore();
             eachFeat(function (f) { if (f && f.kind === "marker")
                 placeMarker(f, moving); });
@@ -2790,12 +2742,16 @@ var api = (function () {
         function strokeFeat(ctx, f) {
             var st = f.style || {};
             if (f.kind === "line") {
-                var pts = f.ll || [], started = false, i, ll, p, lastLng;
+                var pts = f.ll || [], started = false, visible = false, i, ll, p, lastLng;
                 ctx.beginPath();
                 for (i = 0; i < pts.length; i++) {
                     ll = llOf(pts[i]);
-                    if (!ll)
+                    if (!ll || !Number.isFinite(ll[0]) || !Number.isFinite(ll[1])) {
+                        started = false;
                         continue;
+                    }
+                    if (Math.abs(ll[1]) > 180)
+                        ll[1] = ((ll[1] + 540) % 360) - 180;
                     p = project(ll[0], ll[1]);
                     if (!p) {
                         started = false;
@@ -2808,11 +2764,27 @@ var api = (function () {
                         ctx.moveTo(p.x, p.y);
                         started = true;
                     }
-                    else
+                    else {
                         ctx.lineTo(p.x, p.y);
+                        visible = true;
+                    }
                 }
-                if (!started)
+                if (!visible)
                     return;
+                if (st.pane === "routePane") {
+                    ctx.lineCap = "round";
+                    ctx.lineJoin = "round";
+                    ctx.strokeStyle = "#fff";
+                    ctx.lineWidth = st.weight + 2.7;
+                    ctx.globalAlpha = .95;
+                    ctx.stroke();
+                    if (st.dashArray) {
+                        ctx.strokeStyle = st.color;
+                        ctx.lineWidth = st.weight;
+                        ctx.globalAlpha = .26;
+                        ctx.stroke();
+                    }
+                }
                 ctx.strokeStyle = st.color || "#38f";
                 ctx.globalAlpha = st.opacity == null ? 1 : st.opacity;
                 ctx.lineWidth = st.weight || 2;

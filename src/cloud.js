@@ -1,8 +1,8 @@
-import { AIRPORTS, CITIES, STATIONS, flightAllowed } from "./catalog.js?v=134";
-import { nameHas, norm } from "./text.js?v=134";
-import { WORLD } from "./world.js?v=134";
-import { ui } from "./screen.js?v=134";
-import { mergeUsers, nickIsAdmin, preferPack, readStoreDocument, repairVlad } from "./store.js?v=134";
+import { AIRPORTS, CITIES, STATIONS, flightAllowed } from "./catalog.js?v=135";
+import { nameHas, norm } from "./text.js?v=135";
+import { WORLD } from "./world.js?v=135";
+import { ui } from "./screen.js?v=135";
+import { mergeUsers, nickIsAdmin, preferPack, readStoreDocument, repairVlad } from "./store.js?v=135";
 export { nameHas, norm, WORLD };
 "use strict";
 export function safeSetItem(key, val) {
@@ -1144,6 +1144,10 @@ export function place(name, code) {
         if (norm(s.n) === k || norm(s.id) === k)
             return { lat: s.lat, lng: s.lng, label: s.n };
     }
+    // An exact catalogued town wins over an airport name containing the town.
+    const town = worldPlace(name, code);
+    if (town && (code || foldQ(town.label) === foldQ(name).replace(/,\s*[a-z]{2}$/, "")))
+        return town;
     for (i = 0; i < AIRPORTS.length; i++) {
         a = AIRPORTS[i];
         if (norm(a.n) === k || norm(airportLabel(a)) === k || norm(airportLabel(a) + " (" + a.code + ")") === k || norm(a.n + " (" + a.code + ")") === k)
@@ -1171,9 +1175,8 @@ export function place(name, code) {
         if (nameHas(norm(c.n), k))
             return { lat: c.lat, lng: c.lng, label: c.n };
     }
-    var worldHit = worldPlace(name, code);
-    if (worldHit)
-        return worldHit;
+    if (town)
+        return town;
     return null;
 }
 /* индексы для быстрого поиска (не держим весь список в DOM) */
@@ -1558,7 +1561,6 @@ function loadWorldPlacesMain() {
             else {
                 WORLD.ready = true;
                 window.dispatchEvent(new Event("citiesready"));
-                ui.render();
             }
         }
         setTimeout(step, 0);
@@ -1619,6 +1621,5 @@ export function loadWorldPlaces() {
             w.terminate();
         }
         catch (err) { }
-        ui.render();
     };
 }

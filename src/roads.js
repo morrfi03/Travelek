@@ -1,7 +1,8 @@
-import { STATIONS, densify, hav, shipCoords } from "./catalog.js?v=134";
-import { ROUTES, bindRail, place } from "./cloud.js?v=134";
-import { datedPast, isFuture } from "./when.js?v=134";
-import { ui } from "./screen.js?v=134";
+import { crossesSea, drivingPath } from "./route-network.js?v=135";
+import { STATIONS, densify, hav, shipCoords } from "./catalog.js?v=135";
+import { ROUTES, bindRail, place } from "./cloud.js?v=135";
+import { datedPast, isFuture } from "./when.js?v=135";
+import { ui } from "./screen.js?v=135";
 export { datedPast, isFuture };
 /* geometry */
 function flightArc(a, b, n) {
@@ -371,8 +372,8 @@ export function trainAllowed(from, to) {
     var a = place(from), b = place(to);
     if (!a || !b)
         return false;
-    var path = railPath(railNear(a), railNear(b));
-    return !!(path && path.length >= 2);
+    const path = ui.map?.traceNetwork?.("train", a.lat, a.lng, b.lat, b.lng);
+    return !!path && !crossesSea(path, supported);
 }
 function nearestRailInfo(pt) {
     if (!pt)
@@ -440,204 +441,25 @@ function railPath(fk, tk) {
     return path;
 }
 /* убирает разворот: точка, после которой путь идёт назад */
-function hasLongChord(coords, maxKm) {
-    if (!coords || coords.length < 2)
-        return false;
-    var i, d;
-    for (i = 1; i < coords.length; i++) {
-        d = hav({ lat: coords[i - 1][0], lng: coords[i - 1][1] }, { lat: coords[i][0], lng: coords[i][1] });
-        if (d > maxKm)
-            return true;
-    }
-    return false;
-}
-function hasLongEnds(coords, maxKm) {
-    if (!coords || coords.length < 2)
-        return false;
-    var d0 = hav({ lat: coords[0][0], lng: coords[0][1] }, { lat: coords[1][0], lng: coords[1][1] });
-    var n = coords.length - 1;
-    var d1 = hav({ lat: coords[n - 1][0], lng: coords[n - 1][1] }, { lat: coords[n][0], lng: coords[n][1] });
-    return d0 > maxKm || d1 > maxKm;
-}
-function trimLoops(coords) {
-    if (!coords || coords.length < 4)
-        return coords;
-    var out = [coords[0]], i, a, b, c, ab, bc, dot;
-    for (i = 1; i < coords.length - 1; i++) {
-        a = out[out.length - 1];
-        b = coords[i];
-        c = coords[i + 1];
-        ab = [b[0] - a[0], b[1] - a[1]];
-        bc = [c[0] - b[0], c[1] - b[1]];
-        dot = ab[0] * bc[0] + ab[1] * bc[1];
-        if (dot < 0) {
-            var lab = Math.sqrt(ab[0] * ab[0] + ab[1] * ab[1]) || 1;
-            var lbc = Math.sqrt(bc[0] * bc[0] + bc[1] * bc[1]) || 1;
-            if (dot / (lab * lbc) < -0.5)
-                continue;
-        }
-        out.push(b);
-    }
-    out.push(coords[coords.length - 1]);
-    return out;
-}
-function trainPlan(from, to) {
-    var a = place(from), b = place(to);
-    if (!a || !b)
-        return null;
-    var keys = null, as = railCandidates(a), bs = railCandidates(b), i, j, path;
-    for (i = 0; i < as.length && !keys; i++) {
-        for (j = 0; j < bs.length; j++) {
-            path = railPath(as[i].id, bs[j].id);
-            if (path && path.length >= 2) {
-                keys = path;
-                break;
-            }
-        }
-    }
-    var pts;
-    if (keys && keys.length >= 2) {
-        pts = keys.map(function (k) { return [RAIL_NODES[k][0], RAIL_NODES[k][1]]; });
-        pts[0] = [a.lat, a.lng];
-        pts[pts.length - 1] = [b.lat, b.lng];
-    }
-    else
-        return { coords: null, hops: [], a: a, b: b, linked: false };
-    var coords = [], hops = [], p, q, d, key, cached, seg;
-    function append(line) {
-        var s = 0, last;
-        if (coords.length && line.length) {
-            last = coords[coords.length - 1];
-            if (Math.abs(last[0] - line[0][0]) < 1e-4 && Math.abs(last[1] - line[0][1]) < 1e-4)
-                s = 1;
-        }
-        for (; s < line.length; s++)
-            coords.push(line[s]);
-    }
-    for (i = 1; i < pts.length; i++) {
-        p = { lat: pts[i - 1][0], lng: pts[i - 1][1] };
-        q = { lat: pts[i][0], lng: pts[i][1] };
-        d = hav(p, q);
-        if (needsBridge(p, q)) {
-            append(stitchBridge(p, q).coords);
-            continue;
-        }
-        key = roadKey(p, q);
-        var traced = ui.map && ui.map.traceNetwork && ui.map.traceNetwork("train", p.lat, p.lng, q.lat, q.lng);
-        if (traced && traced.length >= 2 && !hasLongChord(traced, 220)) {
-            append(traced);
-            continue;
-        }
-        cached = roadCache[key];
-        if (d >= 55 && cached && cached !== "fail" && cached !== "pending") {
-            append(cached);
-            continue;
-        }
-        if (d >= 55 && cached == null)
-            hops.push([p, q]);
-        if (d < 22) {
-            append(densify([[p.lat, p.lng], [q.lat, q.lng]], 8));
-        }
-        else if (d < 40) {
-            append([[p.lat, p.lng], [q.lat, q.lng]]);
-        }
-        /* longer hops stay as hops for real routing; no sea chord */
-    }
-    if (coords.length < 2)
-        coords = pts;
-    return { coords: coords, hops: hops, a: a, b: b, linked: true };
-}
-function trainCoords(from, to) {
-    var plan = trainPlan(from, to);
-    return plan ? plan.coords : null;
-}
 var CRIMEA_BRIDGE = [
     [45.3602, 36.4904], [45.3510, 36.5082], [45.3404, 36.5308], [45.3286, 36.5562],
     [45.3160, 36.5834], [45.3022, 36.6110], [45.2874, 36.6418], [45.2716, 36.6732],
     [45.2552, 36.6990], [45.2386, 36.7152], [45.2234, 36.7188]
 ];
-function abkhazIndex(p) {
-    if (!p)
-        return -1;
-    var line = [[43.585, 39.723], [43.443, 39.910], [43.394, 40.011], [43.298, 40.259], [43.163, 40.339], [43.105, 40.632], [43.087, 40.812], [43.003, 41.023], [42.858, 41.128], [42.712, 41.468], [42.628, 41.737]];
-    var best = -1, bd = 40, i, d;
-    for (i = 0; i < line.length; i++) {
-        d = hav(p, { lat: line[i][0], lng: line[i][1] });
-        if (d < bd) {
-            bd = d;
-            best = i;
-        }
-    }
-    return best;
-}
-function abkhazPath(a, b) {
-    /* disabled: connectors from place to the coastal polyline became sea chords */
-    return null;
-    var line = [[43.585, 39.723], [43.443, 39.910], [43.394, 40.011], [43.298, 40.259], [43.163, 40.339], [43.105, 40.632], [43.087, 40.812], [43.003, 41.023], [42.858, 41.128], [42.712, 41.468], [42.628, 41.737]];
-    var ia = abkhazIndex(a), ib = abkhazIndex(b), coords, i, step, da, db;
-    if (ia < 0 || ib < 0 || ia === ib)
-        return null;
-    /* only use coastal special if both ends are close to the line — otherwise the connector becomes a sea chord */
-    da = hav(a, { lat: line[ia][0], lng: line[ia][1] });
-    db = hav(b, { lat: line[ib][0], lng: line[ib][1] });
-    if (da > 28 || db > 28)
-        return null;
-    coords = [[a.lat, a.lng]];
-    step = ia < ib ? 1 : -1;
-    for (i = ia; i !== ib; i += step)
-        coords.push(line[i].slice());
-    coords.push(line[ib].slice());
-    coords.push([b.lat, b.lng]);
-    return coords;
-}
-function inCrimea(p) {
-    return !!(p && p.lat > 44.25 && p.lat < 46.25 && p.lng > 32.4 && p.lng < 36.62);
-}
-function needsBridge(a, b) {
-    if (!a || !b)
+// A known crossing is an exception only on its recorded alignment.
+function supported(lat, lng) {
+    if (ui.map.onLand(lat, lng))
+        return true;
+    if (lat < 45.21 || lat > 45.38 || lng < 36.47 || lng > 36.74)
         return false;
-    return (inCrimea(a) && !inCrimea(b)) || (inCrimea(b) && !inCrimea(a));
-}
-function bridgeLine(a, b) {
-    var line = CRIMEA_BRIDGE.slice();
-    if (a && b && a.lng > b.lng)
-        line.reverse();
-    return line;
-}
-function stitchBridge(a, b, leg) {
-    var line = bridgeLine(a, b);
-    var enter = { lat: line[0][0], lng: line[0][1] };
-    var leave = { lat: line[line.length - 1][0], lng: line[line.length - 1][1] };
-    var coords = [], i;
-    function add(part) {
-        if (!part)
-            return;
-        for (i = 0; i < part.length; i++) {
-            if (coords.length) {
-                var last = coords[coords.length - 1];
-                if (Math.abs(last[0] - part[i][0]) < 1e-4 && Math.abs(last[1] - part[i][1]) < 1e-4)
-                    continue;
-            }
-            coords.push(part[i]);
-        }
+    for (let i = 1; i < CRIMEA_BRIDGE.length; i++) {
+        const [y, x] = CRIMEA_BRIDGE[i - 1], dy = CRIMEA_BRIDGE[i][0] - y, dx = CRIMEA_BRIDGE[i][1] - x;
+        const t = Math.max(0, Math.min(1, ((lat - y) * dy + (lng - x) * dx) / (dx * dx + dy * dy)));
+        if (Math.hypot(lat - y - t * dy, lng - x - t * dx) < .012)
+            return true;
     }
-    add(leg ? leg(a, enter) : [[a.lat, a.lng], [enter.lat, enter.lng]]);
-    add(line);
-    add(leg ? leg(leave, b) : [[leave.lat, leave.lng], [b.lat, b.lng]]);
-    return { coords: coords, enter: enter, leave: leave };
+    return false;
 }
-function railCandidates(pt) {
-    var out = [], k, xy, d;
-    for (k in RAIL_NODES) {
-        xy = RAIL_NODES[k];
-        d = hav(pt, { lat: xy[0], lng: xy[1] });
-        if (d <= 450)
-            out.push({ id: k, d: d });
-    }
-    out.sort(function (p, q) { return p.d - q.d; });
-    return out.slice(0, 6);
-}
-/* OSRM roads worldwide. Long hops are split so a failed request does not become one straight line. */
 export var roadCache = {};
 var roadWait = {};
 export var roadQueue = [];
@@ -645,8 +467,7 @@ var roadActive = 0;
 export function roadKey(a, b) { return a.lat.toFixed(3) + "," + a.lng.toFixed(3) + ";" + b.lat.toFixed(3) + "," + b.lng.toFixed(3); }
 function osrmUrls(a, b) {
     var path = a.lng + "," + a.lat + ";" + b.lng + "," + b.lat;
-    var overview = hav(a, b) > 900 ? "simplified" : "full";
-    var q = "?overview=" + overview + "&geometries=geojson&steps=false";
+    var q = "?overview=full&geometries=geojson&steps=true";
     return [
         "https://router.project-osrm.org/route/v1/driving/" + path + q,
         "https://routing.openstreetmap.de/routed-car/route/v1/driving/" + path + q
@@ -660,46 +481,17 @@ function fetchOsrm(a, b, cb) {
             return;
         }
         var url = urls[i++];
-        fetch(url).then(function (r) {
-            if (!r.ok)
-                throw new Error("http");
-            return r.json();
-        }).then(function (data) {
-            var geom = data && data.code === "Ok" && data.routes && data.routes[0] && data.routes[0].geometry;
-            if (geom && geom.coordinates && geom.coordinates.length >= 2) {
-                cb(geom.coordinates.map(function (c) { return [c[1], c[0]]; }));
-            }
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 9000);
+        fetch(url, { signal: controller.signal }).then(r => r.ok ? r.json() : null).then(data => {
+            const line = drivingPath(data, a, b);
+            if (line && !crossesSea(line, supported))
+                cb(line);
             else
                 next();
-        }).catch(function () { next(); });
+        }, next).finally(() => clearTimeout(timer));
     }
     next();
-}
-function stitchLines(left, right) {
-    if (!left || left.length < 2)
-        return right || left;
-    if (!right || right.length < 2)
-        return left;
-    var out = left.slice(), i = 0, last = out[out.length - 1];
-    if (Math.abs(last[0] - right[0][0]) < 1e-3 && Math.abs(last[1] - right[0][1]) < 1e-3)
-        i = 1;
-    for (; i < right.length; i++)
-        out.push(right[i]);
-    return out;
-}
-function routeSmart(a, b, depth, cb) {
-    var d = hav(a, b);
-    if (d < 18) {
-        cb([[a.lat, a.lng], [b.lat, b.lng]]);
-        return;
-    }
-    fetchOsrm(a, b, function (coords) {
-        if (!coords || coords.length < 2 || (d > 80 && coords.length < 4) || hasLongChord(coords, Math.max(120, d * 0.72))) {
-            cb(null);
-            return;
-        }
-        cb(coords);
-    });
 }
 function fetchRoad(a, b, cb) {
     var key = roadKey(a, b);
@@ -728,11 +520,11 @@ function fetchRoad(a, b, cb) {
             catch (e) { }
         });
     }
-    routeSmart(a, b, 0, finish);
+    fetchOsrm(a, b, finish);
 }
 export function pumpRoads() {
     while (roadActive < 3 && roadQueue.length) {
-        var job = roadQueue.shift();
+        const job = roadQueue.shift();
         roadActive++;
         fetchRoad(job.a, job.b, function () {
             roadActive--;
@@ -1710,11 +1502,11 @@ export function pathKm(coords) {
     return km;
 }
 export function buildGeoSync(r) {
-    var sig = [r.mode, r.from, r.to, r.fromCode || "", r.toCode || "", r.date || "", r.carPath || "", (r.waypoints && r.waypoints.length) || 0, (r.coords && r.coords.length) || 0, window.__roadGen || 0].join("|");
-    if (r._geo && r._geoSig === sig && r._geo.coords && !r._geo.needRoad)
+    var sig = ["network44", r.mode, r.from, r.to, r.fromCode || "", r.toCode || "", r.date || "", r.carPath || "", JSON.stringify(r.waypoints || []), (r.coords && r.coords.length) || 0, window.__roadGen || 0].join("|");
+    if (r._geo && r._geoSig === sig && !r._geo.needRoad)
         return r._geo;
     var g = computeGeo(r);
-    if (g && g.coords && !g.needRoad) {
+    if (g && !g.needRoad) {
         r._geo = g;
         r._geoSig = sig;
     }
@@ -1727,12 +1519,14 @@ function computeGeo(r) {
         var km = pathKm(r.coords);
         a = { lat: r.coords[0][0], lng: r.coords[0][1], label: r.from || "Старт" };
         b = { lat: r.coords[r.coords.length - 1][0], lng: r.coords[r.coords.length - 1][1], label: r.to || "Финиш" };
+        if ((r.mode === "train" || r.mode === "car") && crossesSea(r.coords, supported, 12))
+            return { coords: null, km: 0, a, b, railMiss: r.mode === "train", roadMiss: r.mode === "car" };
         return { coords: r.coords, km: km, a: a, b: b, needRoad: false };
     }
     a = place(r.from, r.fromCode);
     b = place(r.to, r.toCode);
     if (!a || !b)
-        return null;
+        return { a, b, coords: null, km: 0, unresolved: true };
     var coords;
     if (r.mode === "plane") {
         coords = flightArc(a, b, 80);
@@ -1752,70 +1546,37 @@ function computeGeo(r) {
         return { coords: coords, km: pathKm(coords), a: a, b: b, needRoad: false };
     }
     if (r.mode === "train") {
-        var plan = trainPlan(r.from, r.to);
-        if (!plan || !plan.linked || !plan.coords)
-            return { coords: null, km: 0, a: plan && plan.a, b: plan && plan.b, needRoad: false, railMiss: true };
-        return { coords: trimLoops(plan.coords), km: pathKm(plan.coords), a: plan.a, b: plan.b, needRoad: plan.hops.length > 0, hops: plan.hops };
+        const track = ui.map.traceNetwork("train", a.lat, a.lng, b.lat, b.lng);
+        if (!track || crossesSea(track, supported))
+            return { coords: null, km: 0, a, b, railMiss: true };
+        return { coords: track, km: pathKm(track), a, b };
     }
-    /* car: roads via OSRM or offroad via waypoints */
-    if (r.carPath === "offroad" || (r.waypoints && r.waypoints.length)) {
-        var pts = [[a.lat, a.lng]];
-        var wps = r.waypoints || [];
-        for (var wi = 0; wi < wps.length; wi++)
-            pts.push([wps[wi].lat, wps[wi].lng]);
-        pts.push([b.lat, b.lng]);
-        coords = densify(pts, 8);
-        return { coords: coords, km: pathKm(coords), a: a, b: b, needRoad: false };
+    const stops = [a, ...(r.waypoints || []), b];
+    if (r.mode !== "car") {
+        const line = densify(stops.map(p => [p.lat, p.lng]), 8);
+        return { coords: line, km: pathKm(line), a, b };
     }
-    var key = roadKey(a, b);
-    if (needsBridge(a, b)) {
-        function land(p, q) {
-            var k = roadKey(p, q), cachedLeg = roadCache[k];
-            if (cachedLeg && cachedLeg !== "fail" && cachedLeg !== "pending")
-                return cachedLeg;
-            if (ui.map && ui.map.traceNetwork) {
-                var along = ui.map.traceNetwork("car", p.lat, p.lng, q.lat, q.lng);
-                if (along && along.length >= 2 && !hasLongEnds(along, 55) && !hasLongChord(along, 220))
-                    return trimLoops(along);
-            }
-            if (hav(p, q) < 22)
-                return densify([[p.lat, p.lng], [q.lat, q.lng]], 8);
-            return null;
+    const hops = [], line = [];
+    let missing = false;
+    for (let i = 1; i < stops.length; i++) {
+        const p = stops[i - 1], q = stops[i], leg = roadCache[roadKey(p, q)];
+        if (leg === "fail") {
+            missing = true;
+            continue;
         }
-        var via = stitchBridge(a, b, land);
-        var hops = [];
-        if (!roadCache[roadKey(a, via.enter)])
-            hops.push([a, via.enter]);
-        if (!roadCache[roadKey(via.leave, b)])
-            hops.push([via.leave, b]);
-        return { coords: via.coords, km: pathKm(via.coords), a: a, b: b, needRoad: hops.length > 0, hops: hops };
-    }
-    var coast = abkhazPath(a, b);
-    if (coast)
-        return { coords: coast, km: pathKm(coast), a: a, b: b, needRoad: false };
-    if (ui.map && ui.map.traceNetwork) {
-        var along = ui.map.traceNetwork("car", a.lat, a.lng, b.lat, b.lng);
-        if (along && along.length >= 2 && !hasLongEnds(along, 55) && !hasLongChord(along, 220))
-            return { coords: trimLoops(along), km: pathKm(along), a: a, b: b, needRoad: false };
-    }
-    var cached = roadCache[key];
-    if (cached && cached !== "fail" && cached !== "pending") {
-        var trimmed = trimLoops(cached);
-        coords = hasLongChord(trimmed, 220) ? null : trimmed;
-    }
-    else if (cached === "fail") {
-        if (ui.map && ui.map.traceNetwork) {
-            var again = ui.map.traceNetwork("car", a.lat, a.lng, b.lat, b.lng);
-            if (again && again.length >= 2 && !hasLongEnds(again, 55) && !hasLongChord(again, 220))
-                return { coords: trimLoops(again), km: pathKm(again), a: a, b: b, needRoad: false };
+        if (!leg || leg === "pending") {
+            hops.push([p, q]);
+            continue;
         }
-        coords = null;
-        return { coords: null, km: 0, a: a, b: b, needRoad: false, roadMiss: true };
+        const last = line.at(-1);
+        if (last && (last[0] !== leg[0][0] || last[1] !== leg[0][1]))
+            missing = true;
+        for (const pt of leg)
+            line.push(pt);
     }
-    else {
-        coords = null;
-    }
-    return { coords: coords, km: coords ? pathKm(coords) : 0, a: a, b: b, needRoad: !coords, hops: coords ? [] : [[a, b]] };
+    if (missing || hops.length)
+        return { coords: null, km: 0, a, b, needRoad: !!hops.length, hops, roadMiss: missing };
+    return { coords: line, km: pathKm(line), a, b };
 }
 export var COLORS = { plane: "#1d4ed8", train: "#15803d", car: "#c2410c", walk: "#7c3aed", bike: "#0f766e", ship: "#0369a1", future: "#6d28d9" };
 var ICONS = { plane: "✈️", train: "🚂", car: "🚗", walk: "🚶", bike: "🚴", ship: "🚢" };
