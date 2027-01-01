@@ -12,6 +12,7 @@ const files = [
   "src/roads.js",
   "src/app.js",
   "src/atlas.js",
+  "src/globe-camera.js",
   "src/atlas-seams.js",
   "src/route-network.js",
   "src/text.js",

@@ -1,7 +1,8 @@
-import { Network } from "./route-network.js?v=135";
-import { seams } from "./atlas-seams.js?v=135";
-import { ATLAS_G as G } from "../geo/atlas-data.js?v=135";
-import { countriesToPaint, regionMatches } from "./visit.js?v=135";
+import { globeFit, wrapLon } from "./globe-camera.js?v=136";
+import { Network } from "./route-network.js?v=136";
+import { seams } from "./atlas-seams.js?v=136";
+import { ATLAS_G as G } from "../geo/atlas-data.js?v=136";
+import { countriesToPaint, regionMatches } from "./visit.js?v=136";
 var api = (function () {
     var PI = Math.PI, D2R = PI / 18000; // координаты хранятся в сотых долях градуса
     var $ = function (id) { return document.getElementById(id); };
@@ -1119,7 +1120,6 @@ var api = (function () {
         var tex = null, TW = 0, TH = 0, rbuf = document.createElement("canvas"), rctx = rbuf.getContext("2d"), rimg = null, gimg = new Image(), gready = false;
         var gl = null, glProg = null, glBuf = null, glTex = null, uLoc = null, sphereMode = "";
         gimg.onload = function () { gready = true; if (mode === "globe") {
-            uploadSphere();
             schedule();
         } };
         function startGlobe() { if (!gimg.getAttribute("src"))
@@ -1131,7 +1131,7 @@ var api = (function () {
         function bootGL() {
             if (sphereMode)
                 return sphereMode === "webgl";
-            var opts = { alpha: true, antialias: false, depth: false, stencil: false, premultipliedAlpha: false, preserveDrawingBuffer: true };
+            var opts = { alpha: true, antialias: false, depth: false, stencil: false, premultipliedAlpha: false, preserveDrawingBuffer: false };
             var g = glcv.getContext("webgl2", opts) || glcv.getContext("webgl", opts) || glcv.getContext("experimental-webgl", opts);
             if (!g) {
                 sphereMode = "cpu";
@@ -1148,7 +1148,7 @@ var api = (function () {
                 return s;
             }
             var vs = sh(g.VERTEX_SHADER, "attribute vec2 a;varying vec2 v;void main(){v=a;gl_Position=vec4(a,0.0,1.0);}");
-            var fs = sh(g.FRAGMENT_SHADER, "precision highp float;varying vec2 v;uniform sampler2D uTex;uniform float uLon,uLat,uR,uCx,uCy,uW,uH,uHas;const float PI=3.14159265;void main(){float px=(v.x*.5+.5)*uW;float py=(.5-v.y*.5)*uH;float nx=(px-uCx)/uR;float ny=(uCy-py)/uR;float r2=nx*nx+ny*ny;if(r2>=1.0){gl_FragColor=vec4(0.0);return;}float nz=sqrt(1.0-r2);float cp=cos(uLat),sp=sin(uLat),cl=cos(uLon),sl=sin(uLon);float Y=ny*cp+nz*sp;float z1=-ny*sp+nz*cp;float X=nx*cl+z1*sl;float Z=-nx*sl+z1*cl;float u=atan(X,Z)/(2.0*PI)+.5;float vv=.5+asin(clamp(Y,-1.0,1.0))/PI;vec3 col=uHas>.5?texture2D(uTex,vec2(u,vv)).rgb:vec3(.55,.70,.80);float limb=pow(nz,.55);col*=.86+.14*limb;float atmos=pow(1.0-nz,2.6);col=mix(col,vec3(.62,.82,.98),atmos*.42);gl_FragColor=vec4(col,1.0);}");
+            var fs = sh(g.FRAGMENT_SHADER, "precision highp float;varying vec2 v;uniform sampler2D uTex;uniform float uLon,uLat,uR,uCx,uCy,uW,uH,uHas;const float PI=3.14159265;void main(){float px=(v.x*.5+.5)*uW;float py=(.5-v.y*.5)*uH;float nx=(px-uCx)/uR;float ny=(uCy-py)/uR;float r2=nx*nx+ny*ny;if(r2>=1.0){gl_FragColor=vec4(0.0);return;}float nz=sqrt(1.0-r2);float cp=cos(uLat),sp=sin(uLat),cl=cos(uLon),sl=sin(uLon);float Y=ny*cp+nz*sp;float z1=-ny*sp+nz*cp;float X=nx*cl+z1*sl;float Z=-nx*sl+z1*cl;float u=atan(X,Z)/(2.0*PI)+.5;float vv=.5+asin(clamp(Y,-1.0,1.0))/PI;vec3 col=uHas>.5?texture2D(uTex,vec2(u,vv),abs(u-.5)>.49?-14.0:0.0).rgb:vec3(.55,.70,.80);float limb=pow(nz,.55);col*=.86+.14*limb;float atmos=pow(1.0-nz,2.6);col=mix(col,vec3(.62,.82,.98),atmos*.42);gl_FragColor=vec4(col,1.0);}");
             if (!vs || !fs) {
                 sphereMode = "cpu";
                 return false;
@@ -1173,19 +1173,102 @@ var api = (function () {
             sphereMode = "webgl";
             return true;
         }
-        function pot(n) { var p = 1; while (p < n)
-            p <<= 1; return p; }
-        function uploadSphere() {
-            if (!gready || !bootGL() || glTex)
-                return;
-            var src = gimg, w = gimg.width, h = gimg.height, webgl2 = typeof WebGL2RenderingContext !== "undefined" && gl instanceof WebGL2RenderingContext;
-            if (!webgl2 && ((w & (w - 1)) || (h & (h - 1)))) {
-                var c = document.createElement("canvas");
-                c.width = pot(w);
-                c.height = pot(h);
-                c.getContext("2d").drawImage(gimg, 0, 0, c.width, c.height);
-                src = c;
+        // Project the whole painted surface at once. No straight polygon closures
+        // across the horizon and no seams between adjoining visited regions.
+        const surface = document.createElement("canvas");
+        let surfaceKey = "", land;
+        function mask(ids) {
+            const path = new Path2D(), included = new Set(ids);
+            for (const id of ids) {
+                const e = ents[id];
+                for (let r = e.r0; r < e.r1; r++) {
+                    if (rSkip[r])
+                        continue;
+                    const start = rStart[r], end = start + rLen[r];
+                    let area = 0;
+                    for (let j = start, p = end - 1; j < end; p = j++)
+                        area += LX[p] * LY[j] - LX[j] * LY[p];
+                    const reverse = (area > 0) !== !!rHole[r];
+                    for (let j = start; j < end; j++) {
+                        const i = reverse ? end - 1 - (j - start) : j;
+                        const x = 18000 + LX[i], y = 9000 - LY[i];
+                        if (j === start)
+                            path.moveTo(x, y);
+                        else
+                            path.lineTo(x, y);
+                    }
+                    path.closePath();
+                }
             }
+            for (const row of seams) {
+                const split = row.indexOf(-1);
+                if (!row.slice(0, split).every(i => included.has(i)))
+                    continue;
+                for (let j = split + 1; j < row.length; j += 2) {
+                    const x = 18000 + row[j] / 1000, y = 9000 - row[j + 1] / 1000;
+                    if (j === split + 1)
+                        path.moveTo(x, y);
+                    else
+                        path.lineTo(x, y);
+                }
+                path.closePath();
+            }
+            return path;
+        }
+        function prepareSurface() {
+            stampIso();
+            const key = [markRev, isoEpoch, gready, bootGL()].join("/");
+            if (key === surfaceKey)
+                return;
+            const width = bootGL() ? Math.min(4096, gl.getParameter(gl.MAX_TEXTURE_SIZE)) : 3600;
+            if (surface.width !== width) {
+                surface.width = width;
+                surface.height = width / 2;
+            }
+            const c = surface.getContext("2d", { alpha: false });
+            c.setTransform(width / 36000, 0, 0, width / 36000, 0, 0);
+            const sea = c.createLinearGradient(0, 0, 0, 18000);
+            sea.addColorStop(0, "#a3d8e9");
+            sea.addColorStop(.52, "#559ed1");
+            sea.addColorStop(1, "#86c6df");
+            c.fillStyle = sea;
+            c.fillRect(0, 0, 36000, 18000);
+            land ??= mask(byLayer.W.concat(byLayer.R));
+            c.save();
+            c.clip(land);
+            c.fillStyle = "#e4edda";
+            c.fillRect(0, 0, 36000, 18000);
+            if (gready) {
+                c.globalAlpha = .42;
+                c.drawImage(gimg, 0, 0, 36000, 18000);
+                c.globalAlpha = 1;
+            }
+            const countries = byLayer.W.filter(i => litCountry(ents[i]));
+            if (washIso.RU || markC.RU)
+                countries.push(...byLayer.R.filter(i => !regionSkipped(ents[i])));
+            c.fillStyle = fillCountry();
+            c.fill(mask(countries));
+            c.fillStyle = fillRegion();
+            c.fill(mask(byLayer.R.concat(byLayer.C, byLayer.G).filter(i => regionMarked(ents[i]))));
+            c.restore();
+            surfaceKey = key;
+            tex = null;
+            if (glTex) {
+                gl.deleteTexture(glTex);
+                glTex = null;
+            }
+        }
+        glcv.addEventListener("webglcontextlost", e => {
+            e.preventDefault();
+            sphereMode = "cpu";
+            glTex = null;
+            schedule();
+        });
+        glcv.addEventListener("webglcontextrestored", () => { sphereMode = ""; schedule(); });
+        function uploadSphere() {
+            if (glTex)
+                return;
+            const src = surface;
             var t = gl.createTexture();
             gl.activeTexture(gl.TEXTURE0);
             gl.bindTexture(gl.TEXTURE_2D, t);
@@ -1236,13 +1319,17 @@ var api = (function () {
                 return;
             }
         }
-        function initTex() { if (tex || !gready || sphereMode === "webgl")
-            return; var c = document.createElement("canvas"); c.width = TW = gimg.width; c.height = TH = gimg.height; var x = c.getContext("2d"); x.drawImage(gimg, 0, 0); tex = x.getImageData(0, 0, TW, TH).data; }
+        function initTex() {
+            if (tex)
+                return;
+            TW = surface.width;
+            TH = surface.height;
+            tex = surface.getContext("2d").getImageData(0, 0, TW, TH).data;
+        }
         var SX = new Float32Array(NV), SY = new Float32Array(NV), ZV = new Uint8Array(NV), RVg = new Uint8Array(NR);
         var lon0 = 60, lat0 = 25, zoom = 1, cw = 600, ch = 600, dpr = 1, spinning = false, moving = 0, raf = 0, idle = 0, cl, sl, cp, sp, R, cx, cy;
         function setCam() { var a = lon0 * PI / 180, b = lat0 * PI / 180; cl = Math.cos(a); sl = Math.sin(a); cp = Math.cos(b); sp = Math.sin(b); R = Math.min(cw, ch) / 2 * 0.9 * zoom; cx = cw / 2; cy = ch / 2; }
         var gBase = document.createElement("canvas"), gbx = gBase.getContext("2d"), gBaseOk = false;
-        var gSphere = document.createElement("canvas"), gsx = gSphere.getContext("2d"), gSphereOk = false, sphereKey = "";
         function resize() {
             var r = box.getBoundingClientRect();
             var nw = Math.max(200, r.width), nh = Math.max(200, r.height), nd = (window.devicePixelRatio || 1);
@@ -1295,35 +1382,6 @@ var api = (function () {
                 }
             }
             rctx.putImageData(rimg, 0, 0);
-        }
-        function project(step) {
-            step = step || 1;
-            for (var r = 0; r < NR; r++) {
-                var z1 = rCx[r] * sl + rCz[r] * cl, z2 = rCy[r] * sp + z1 * cp, vis = z2 > -rSin[r] - 0.35 ? 1 : 0;
-                RVg[r] = vis;
-                if (!vis)
-                    continue;
-                var s0 = rStart[r], e0 = s0 + rLen[r], j;
-                for (j = s0; j < e0; j++)
-                    ZV[j] = 0;
-                for (j = s0; j < e0; j += step) {
-                    var X = VX[j], Y = VY[j], Z = VZ[j], x1 = X * cl - Z * sl, zz = X * sl + Z * cl, y2 = Y * cp - zz * sp, z = Y * sp + zz * cp;
-                    if (z > 0.02) {
-                        ZV[j] = 1;
-                        SX[j] = cx + R * x1;
-                        SY[j] = cy - R * y2;
-                    }
-                }
-                if (step > 1) {
-                    j = e0 - 1;
-                    var X2 = VX[j], Y2 = VY[j], Z2 = VZ[j], x12 = X2 * cl - Z2 * sl, zz2 = X2 * sl + Z2 * cl, y22 = Y2 * cp - zz2 * sp, zc = Y2 * sp + zz2 * cp;
-                    if (zc > 0.02) {
-                        ZV[j] = 1;
-                        SX[j] = cx + R * x12;
-                        SY[j] = cy - R * y22;
-                    }
-                }
-            }
         }
         function projectFull(e) {
             for (var r = e.r0; r < e.r1; r++) {
@@ -1522,162 +1580,60 @@ var api = (function () {
                 }
             });
         }
-        function draw(q, fast, colorsOnly) {
-            var pw = Math.round(cw * dpr), ph = Math.round(ch * dpr);
+        // Keep GPU and 2D layers separate. No per-frame WebGL readback.
+        const sky = document.createElement("canvas");
+        sky.style.cssText = "position:absolute;inset:0;width:100%;height:100%;pointer-events:none";
+        box.insertBefore(sky, glcv);
+        function backdrop() {
+            if (sky.width === cv.width && sky.height === cv.height)
+                return;
+            sky.width = cv.width;
+            sky.height = cv.height;
+            const c = sky.getContext("2d");
+            c.scale(dpr, dpr);
+            const bg = c.createRadialGradient(cx, cy, 0, cx, cy, Math.hypot(cx, cy));
+            bg.addColorStop(0, "#204e75");
+            bg.addColorStop(.58, "#102d50");
+            bg.addColorStop(1, "#07152c");
+            c.fillStyle = bg;
+            c.fillRect(0, 0, cw, ch);
+            let seed = 127;
+            const random = () => ((seed = seed * 16807 % 2147483647) / 2147483647);
+            for (let i = 0; i < cw * ch / 2800; i++) {
+                c.fillStyle = "rgba(210,238,255," + (.15 + random() * .55) + ")";
+                c.beginPath();
+                c.arc(random() * cw, random() * ch, .28 + random() ** 3 * .85, 0, 2 * PI);
+                c.fill();
+            }
+        }
+        function draw(q, fast) {
+            if (mode !== "globe")
+                return;
+            const pw = Math.round(cw * dpr), ph = Math.round(ch * dpr);
+            if (cv.width !== pw || cv.height !== ph) {
+                cv.width = pw;
+                cv.height = ph;
+            }
             setCam();
-            var sphereSig = [pw, ph, Math.round(lon0 * 100), Math.round(lat0 * 100), Math.round(zoom * 1000), gready ? 1 : 0].join("|");
-            var reuseSphere = !!(colorsOnly && gSphereOk && sphereKey === sphereSig && gSphere.width === pw && gSphere.height === ph);
-            if (reuseSphere) {
-                if (cv.width !== pw || cv.height !== ph) {
-                    cv.width = pw;
-                    cv.height = ph;
-                }
-                ctx.setTransform(1, 0, 0, 1, 0, 0);
-                ctx.clearRect(0, 0, cv.width, cv.height);
-                ctx.fillStyle = "#16324a";
-                ctx.fillRect(0, 0, cv.width, cv.height);
-                ctx.drawImage(gSphere, 0, 0);
-                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-            }
+            startGlobe();
+            prepareSurface();
+            backdrop();
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            ctx.clearRect(0, 0, cw, ch);
+            const gpu = bootGL();
+            glcv.style.visibility = gpu ? "visible" : "hidden";
+            glcv.style.opacity = gpu ? "1" : "0";
+            if (gpu)
+                paintSphere();
             else {
-                if (cv.width !== pw || cv.height !== ph) {
-                    cv.width = pw;
-                    cv.height = ph;
-                }
-                setCam();
-                var glOn = bootGL();
-                if (glOn)
-                    paintSphere();
-                ctx.setTransform(1, 0, 0, 1, 0, 0);
-                ctx.clearRect(0, 0, cv.width, cv.height);
-                var sky = ctx.createRadialGradient(cx * dpr, cy * dpr, R * dpr * 0.98, cx * dpr, cy * dpr, R * dpr * 1.9);
-                sky.addColorStop(0, "#58b9f4");
-                sky.addColorStop(0.06, "#204b79");
-                sky.addColorStop(0.32, "#0e2749");
-                sky.addColorStop(1, "#061325");
-                ctx.fillStyle = sky;
-                ctx.fillRect(0, 0, cv.width, cv.height);
-                glcv.style.opacity = "0";
-                glcv.style.visibility = "hidden";
-                if (glOn) {
-                    try {
-                        if (gl)
-                            gl.flush();
-                        ctx.drawImage(glcv, 0, 0);
-                    }
-                    catch (err) {
-                        sphereMode = "cpu";
-                        glOn = false;
-                    }
-                }
-                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-                if (!glOn) {
-                    if (!gready) {
-                        ctx.fillStyle = "#96b8d0";
-                        ctx.beginPath();
-                        ctx.arc(cx, cy, R, 0, 2 * PI);
-                        ctx.fill();
-                    }
-                    else {
-                        initTex();
-                        if (tex) {
-                            relief(fast ? 0.85 : (q || hq()), !!fast);
-                            ctx.save();
-                            ctx.beginPath();
-                            ctx.arc(cx, cy, R, 0, 2 * PI);
-                            ctx.clip();
-                            ctx.imageSmoothingEnabled = true;
-                            ctx.imageSmoothingQuality = fast ? "low" : "high";
-                            ctx.drawImage(rbuf, 0, 0, cw, ch);
-                            ctx.restore();
-                        }
-                    }
-                }
-                if (!fast && !glOn) {
-                    var g = ctx.createRadialGradient(cx - R * 0.28, cy - R * 0.32, R * 0.15, cx, cy, R);
-                    g.addColorStop(0, "rgba(255,255,255,.07)");
-                    g.addColorStop(0.72, "rgba(255,255,255,0)");
-                    g.addColorStop(1, "rgba(0,20,40,.18)");
-                    ctx.fillStyle = g;
-                    ctx.beginPath();
-                    ctx.arc(cx, cy, R, 0, 2 * PI);
-                    ctx.fill();
-                    var atm = ctx.createRadialGradient(cx, cy, R * 0.9, cx, cy, R * 1.06);
-                    atm.addColorStop(0, "rgba(150,196,230,0)");
-                    atm.addColorStop(0.72, "rgba(150,196,230,.28)");
-                    atm.addColorStop(1, "rgba(150,196,230,0)");
-                    ctx.fillStyle = atm;
-                    ctx.beginPath();
-                    ctx.arc(cx, cy, R * 1.06, 0, 2 * PI);
-                    ctx.fill();
-                }
-                ctx.beginPath();
-                ctx.arc(cx, cy, R, 0, 2 * PI);
-                ctx.strokeStyle = "rgba(170,200,230,.45)";
-                ctx.lineWidth = fast ? 1.5 : 2.2;
-                ctx.stroke();
-                if (!fast) {
-                    if (gSphere.width !== cv.width || gSphere.height !== cv.height) {
-                        gSphere.width = cv.width;
-                        gSphere.height = cv.height;
-                    }
-                    gsx.setTransform(1, 0, 0, 1, 0, 0);
-                    gsx.drawImage(cv, 0, 0);
-                    gSphereOk = true;
-                    sphereKey = sphereSig;
-                }
+                initTex();
+                relief(fast ? Math.min(.65, 560 / Math.max(cw, ch)) : (q || hq()), !!fast);
+                ctx.drawImage(rbuf, 0, 0, cw, ch);
             }
-            var stride = fast ? 2 : 1;
-            project(stride);
-            stampIso();
             ctx.save();
             ctx.beginPath();
             ctx.arc(cx, cy, R, 0, 2 * PI);
             ctx.clip();
-            byLayer.W.forEach(function (i) {
-                var e = ents[i];
-                if (e.name === "Украина") {
-                    if (!(litCountry(e) || markC.UA || washIso.UA))
-                        return;
-                    projectFull(e);
-                    ctx.beginPath();
-                    fillRings(e);
-                    ctx.fillStyle = fillCountry();
-                    ctx.fill("evenodd");
-                    return;
-                }
-                if (!litCountry(e))
-                    return;
-                projectFull(e);
-                ctx.beginPath();
-                fillRings(e);
-                ctx.fillStyle = fillCountry();
-                ctx.fill("evenodd");
-            });
-            if (washIso.RU || markC.RU) {
-                byLayer.R.forEach(function (i) {
-                    var e = ents[i];
-                    if (regionSkipped(e))
-                        return;
-                    projectFull(e);
-                    ctx.beginPath();
-                    fillRings(e);
-                    ctx.fillStyle = fillCountry();
-                    ctx.fill("evenodd");
-                });
-            }
-            ["R", "C", "G"].forEach(function (L) {
-                byLayer[L].forEach(function (i) {
-                    var e = ents[i];
-                    if (!regionMarked(e))
-                        return;
-                    projectFull(e);
-                    ctx.beginPath();
-                    fillRings(e);
-                    ctx.fillStyle = fillRegion();
-                    ctx.fill("evenodd");
-                });
-            });
             [[hoverEnt, "rgba(255,255,255,.36)"], [selEnt, "rgba(255,206,117,.58)"]].forEach(function (h) {
                 if (h[0] < 0)
                     return;
@@ -1724,17 +1680,38 @@ var api = (function () {
                     views.flat.ensure(L);
                     if (!L.gx)
                         return;
+                    // Project cached unit vectors, skipping polylines outside the view cone.
+                    if (!L.xyz) {
+                        L.xyz = new Float32Array(L.gx.length * 3);
+                        L.balls = new Float32Array(L.n * 4);
+                        for (let i = 0; i < L.n; i++) {
+                            const start = L.ps[i] * 3, end = start + L.pl[i] * 3;
+                            let radius2 = 0;
+                            for (let j = start; j < end; j += 3) {
+                                const lat = L.gy[j / 3] * PI / 180, lon = L.gx[j / 3] * PI / 180;
+                                L.xyz[j] = Math.cos(lat) * Math.sin(lon);
+                                L.xyz[j + 1] = Math.sin(lat);
+                                L.xyz[j + 2] = Math.cos(lat) * Math.cos(lon);
+                                radius2 = Math.max(radius2, (L.xyz[j] - L.xyz[start]) ** 2 +
+                                    (L.xyz[j + 1] - L.xyz[start + 1]) ** 2 + (L.xyz[j + 2] - L.xyz[start + 2]) ** 2);
+                            }
+                            L.balls.set([L.xyz[start], L.xyz[start + 1], L.xyz[start + 2], Math.sqrt(radius2)], 4 * i);
+                        }
+                    }
                     ctx.beginPath();
                     ctx.lineCap = "round";
                     ctx.lineJoin = "round";
                     for (var i = 0; i < L.n; i++) {
-                        var s = L.ps[i], m = L.pl[i], prev = null, j, la, lo, X, Y, Z, x1, zz, y2, zc, cur, t;
+                        const k = i * 4, bx = L.balls[k], by = L.balls[k + 1], bz = L.balls[k + 2], radius = L.balls[k + 3], depth = bx * sl + bz * cl;
+                        if (by * sp + depth * cp < -radius || Math.abs(bx * cl - bz * sl) > cx / R + radius + .004 ||
+                            Math.abs(by * cp - depth * sp) > cy / R + radius + .004)
+                            continue;
+                        var s = L.ps[i], m = L.pl[i], prev = null, j, X, Y, Z, x1, zz, y2, zc, cur, t;
                         for (j = 0; j < m; j++) {
-                            la = L.gy[s + j] * PI / 180;
-                            lo = L.gx[s + j] * PI / 180;
-                            X = Math.cos(la) * Math.sin(lo);
-                            Y = Math.sin(la);
-                            Z = Math.cos(la) * Math.cos(lo);
+                            const v = (s + j) * 3;
+                            X = L.xyz[v];
+                            Y = L.xyz[v + 1];
+                            Z = L.xyz[v + 2];
                             x1 = X * cl - Z * sl;
                             zz = X * sl + Z * cl;
                             y2 = Y * cp - zz * sp;
@@ -1784,23 +1761,27 @@ var api = (function () {
             ctx.arc(cx, cy, R, 0, 2 * PI);
             ctx.fill();
             ctx.restore();
-            ctx.beginPath();
-            ctx.arc(cx, cy, R, 0, 2 * PI);
-            ctx.strokeStyle = "rgba(189,234,255,.55)";
-            ctx.lineWidth = 1.5;
-            ctx.stroke();
+            const haze = ctx.createRadialGradient(cx, cy, R * .91, cx, cy, R * 1.12);
+            haze.addColorStop(0, "rgba(127,203,255,0)");
+            haze.addColorStop(.4, "rgba(157,222,255,.33)");
+            haze.addColorStop(.43, "rgba(207,244,255,.8)");
+            haze.addColorStop(.49, "rgba(72,174,255,.4)");
+            haze.addColorStop(1, "rgba(57,158,255,0)");
+            ctx.fillStyle = haze;
+            ctx.fillRect(0, 0, cw, ch);
             if (!fast) {
                 if (gBase.width !== cv.width || gBase.height !== cv.height) {
                     gBase.width = cv.width;
                     gBase.height = cv.height;
                 }
                 gbx.setTransform(1, 0, 0, 1, 0, 0);
+                gbx.clearRect(0, 0, pw, ph);
                 gbx.drawImage(cv, 0, 0);
                 gBaseOk = true;
             }
             if (hooks.paint) {
                 ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-                hooks.paint(ctx);
+                hooks.paint(ctx, !!moving);
             }
         }
         function paintRoutes() {
@@ -1816,18 +1797,16 @@ var api = (function () {
             }
             ctx.setTransform(1, 0, 0, 1, 0, 0);
             ctx.clearRect(0, 0, cv.width, cv.height);
-            ctx.fillStyle = "#16324a";
-            ctx.fillRect(0, 0, cv.width, cv.height);
             ctx.drawImage(gBase, 0, 0);
             if (hooks.paint) {
                 ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-                hooks.paint(ctx);
+                hooks.paint(ctx, !!moving);
             }
         }
         function paintColors() {
             if (mode !== "globe")
                 return;
-            draw(hq(), false, true);
+            draw(hq(), false);
         }
         function redraw() { if (mode === "globe")
             draw(hq(), false); }
@@ -1858,8 +1837,31 @@ var api = (function () {
             var nz = Math.sqrt(1 - r2), Y = ny * cp + nz * sp, z1 = -ny * sp + nz * cp, X = nx * cl + z1 * sl, Z = -nx * sl + z1 * cl;
             return { lat: Math.asin(Math.max(-1, Math.min(1, Y))) * 180 / PI, lng: Math.atan2(X, Z) * 180 / PI };
         }
+        function zoomAtPointer(p, factor) {
+            const anchor = llFromPx(p.x, p.y);
+            const next = Math.max(1, Math.min(6, zoom * factor));
+            if (next === zoom)
+                return;
+            zoom = next;
+            if (!anchor)
+                return;
+            setCam();
+            const x = (p.x - cx) / R, y = (cy - p.y) / R, z2 = 1 - x * x - y * y;
+            if (z2 < .001)
+                return;
+            const lat = anchor.lat * PI / 180;
+            if (Math.abs(x) >= Math.cos(lat))
+                return;
+            const delta = Math.asin(x / Math.cos(lat));
+            const tilt = Math.atan2(Math.sin(lat), Math.cos(lat) * Math.cos(delta)) - Math.atan2(y, Math.sqrt(z2));
+            const lon = wrapLon(anchor.lng - delta * 180 / PI);
+            if (Math.abs(wrapLon(lon - lon0)) > 40)
+                return;
+            lon0 = lon;
+            lat0 = Math.max(-85, Math.min(85, tilt * 180 / PI));
+        }
         var ptrs = {}, last = null, moved = 0, pinch = 0;
-        cv.addEventListener("pointerdown", function (e) { ptrs[e.pointerId] = e; moved = 0; cv.setPointerCapture(e.pointerId); last = { x: e.clientX, y: e.clientY }; var ids = Object.keys(ptrs); if (ids.length === 2)
+        cv.addEventListener("pointerdown", function (e) { stopFly(); hoverEnt = -1; ptrs[e.pointerId] = e; moved = 0; cv.setPointerCapture(e.pointerId); last = { x: e.clientX, y: e.clientY }; var ids = Object.keys(ptrs); if (ids.length === 2)
             pinch = pinchDist(ptrs[ids[0]], ptrs[ids[1]]); });
         cv.addEventListener("pointermove", function (e) {
             if (!ptrs[e.pointerId]) {
@@ -1871,8 +1873,10 @@ var api = (function () {
             stopSpin();
             if (ids.length === 2) {
                 var d = pinchDist(ptrs[ids[0]], ptrs[ids[1]]);
-                if (pinch)
-                    zoom = Math.max(1, Math.min(6, zoom * d / pinch));
+                if (pinch) {
+                    const a = local(ptrs[ids[0]]), b = local(ptrs[ids[1]]);
+                    zoomAtPointer({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, d / pinch);
+                }
                 pinch = d;
                 moved = 99;
                 moving = 1;
@@ -1887,7 +1891,7 @@ var api = (function () {
                 tip.style.opacity = 0;
             }
             var kq = 57.3 / R;
-            lon0 -= dx * kq;
+            lon0 = wrapLon(lon0 - dx * kq / Math.max(.45, cp));
             lat0 = Math.max(-85, Math.min(85, lat0 + dy * kq));
             last = { x: e.clientX, y: e.clientY };
             moving = 1;
@@ -1912,7 +1916,7 @@ var api = (function () {
                     clearTimeout(gTapTimer);
                     gLastTap = 0;
                     gLastPt = null;
-                    zoom = Math.max(1, Math.min(6, zoom * 1.7));
+                    zoomAtPointer(p, 1.7);
                     moving = 1;
                     schedule();
                     settle();
@@ -1936,7 +1940,7 @@ var api = (function () {
             hoverEnt = -1;
             redraw();
         } });
-        cv.addEventListener("wheel", function (e) { e.preventDefault(); zoom = Math.max(1, Math.min(6, zoom * Math.exp(-e.deltaY * 0.0015))); moving = 1; schedule(); settle(); }, { passive: false });
+        cv.addEventListener("wheel", function (e) { e.preventDefault(); stopFly(); hoverEnt = -1; zoomAtPointer(local(e), Math.exp(-e.deltaY * 0.0015)); moving = 1; schedule(); settle(); }, { passive: false });
         function hover(e) {
             if (e.pointerType === "touch")
                 return;
@@ -1951,7 +1955,7 @@ var api = (function () {
         function flyTo(lo, la, z) {
             cancelAnimationFrame(fly);
             stopSpin();
-            var a = { lon: lon0, lat: lat0, z: zoom }, t0 = performance.now(), dl = ((lo - a.lon + 540) % 360) - 180;
+            var a = { lon: lon0, lat: lat0, z: zoom }, t0 = performance.now(), dl = wrapLon(lo - a.lon);
             (function step(now) {
                 var t = Math.min(1, (now - t0) / 700), e = t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
                 lon0 = a.lon + dl * e;
@@ -1960,12 +1964,17 @@ var api = (function () {
                 draw(t < 1 ? 0.4 : hq(), t < 1);
                 if (t < 1)
                     fly = requestAnimationFrame(step);
+                else {
+                    fly = 0;
+                    lon0 = wrapLon(lon0);
+                    hooks.afterView?.();
+                }
             })(t0);
         }
         function stopFly() { cancelAnimationFrame(fly); fly = 0; }
         return {
             resize: resize, draw: redraw, drawNow: function () { draw(hq(), false); }, paintRoutes: paintRoutes, paintColors: paintColors, flyTo: flyTo, stopFly: stopFly,
-            zoomBy: function (f) { zoom = Math.max(1, Math.min(6, zoom * f)); redraw(); if (hooks.afterView)
+            zoomBy: function (f) { stopFly(); zoom = Math.max(1, Math.min(6, zoom * f)); redraw(); if (hooks.afterView)
                 hooks.afterView(); },
             projectLL: function (lat, lng) {
                 setCam();
@@ -1977,10 +1986,11 @@ var api = (function () {
             },
             getSize: function () { return { x: cw, y: ch }; },
             getCenter: function () { return { lon: lon0, lat: lat0, z: zoom }; },
+            unproject: llFromPx,
             pose: function () { return { lon: lon0, lat: lat0, z: zoom }; },
             poseSet: function (p) { stopFly(); lon0 = p.lon; lat0 = p.lat; zoom = p.z; redraw(); },
-            setCenter: function (lon, lat, z) { lon0 = lon; lat0 = Math.max(-85, Math.min(85, lat)); zoom = Math.max(1, Math.min(6, z || 1)); },
-            glance: function (lon, lat) { lon0 = lon; lat0 = Math.max(-70, Math.min(70, lat)); moving = 1; schedule(); settle(); }
+            setCenter: function (lon, lat, z) { stopFly(); lon0 = wrapLon(lon); lat0 = Math.max(-85, Math.min(85, lat)); zoom = Math.max(1, Math.min(6, z || 1)); },
+            glance: function (lon, lat) { stopFly(); lon0 = wrapLon(lon); lat0 = Math.max(-70, Math.min(70, lat)); moving = 1; schedule(); settle(); }
         };
     })();
     // ===================== переключение режимов =====================
@@ -2062,7 +2072,7 @@ var api = (function () {
             var minSide = Math.max(40, Math.min(gs.x || 800, gs.y || 600));
             var zH = globeZoomForSpan(span);
             var zW = wide ? zoomAlong(wide, gs.x || minSide, minSide) : zH;
-            to.setCenter(src.lon, src.lat, Math.max(zH, zW));
+            to.setCenter(src.lon, src.lat, span >= 65 ? 1 : Math.min(zH, zW));
         }
         else {
             var g = readGlobeCam();
@@ -2122,8 +2132,8 @@ var api = (function () {
                 return;
             var to = views[m];
             to.resize();
-            if (changed)
-                focusCam(m, from);
+            if (changed && m === "globe")
+                hooks.afterView?.();
             if (to.drawNow)
                 to.drawNow();
             else
@@ -2415,17 +2425,22 @@ var api = (function () {
         };
         facade.containerPointToLatLng = function (pt) {
             if (mode === "globe")
-                return { lat: 0, lng: 0 };
+                return views.globe.unproject(pt.x, pt.y);
             return views.flat.unproject(pt.x, pt.y) || { lat: 0, lng: 0 };
         };
         function boundsOf() {
             var south = 90, north = -90, west = 180, east = -180, s = size(), pts, i, q, ok = 0;
             if (mode === "globe") {
-                var c = views.globe.getCenter(), span = 70 / Math.max(1, c.z);
+                var c = views.globe.getCenter(), span = 90 / Math.max(1, c.z);
                 south = c.lat - span;
                 north = c.lat + span;
-                west = c.lon - span;
-                east = c.lon + span;
+                const extent = Math.min(180, span * Math.max(1, s.x / s.y) / Math.max(.05, Math.cos(Math.min(90, Math.abs(c.lat) + span) * PI / 180)));
+                west = c.lon - extent;
+                east = c.lon + extent;
+                if (west < -180 || east > 180) {
+                    west = -180;
+                    east = 180;
+                }
             }
             else {
                 pts = [[8, 8], [s.x - 8, 8], [8, s.y - 8], [s.x - 8, s.y - 8], [s.x / 2, s.y / 2]];
@@ -2455,6 +2470,8 @@ var api = (function () {
                 getWest: function () { return west; }, getEast: function () { return east; },
                 contains: function (ll) {
                     var lat = Array.isArray(ll) ? +ll[0] : +ll.lat, lng = Array.isArray(ll) ? +ll[1] : +ll.lng;
+                    if (mode === "globe")
+                        return !!views.globe.projectLL(lat, lng);
                     return lat >= south && lat <= north && lng >= west && lng <= east;
                 }
             };
@@ -2494,9 +2511,9 @@ var api = (function () {
             if (lls.length < 1)
                 return;
             if (mode === "globe") {
-                var la = 0, lo = 0;
-                lls.forEach(function (p) { la += p[0]; lo += p[1]; });
-                views.globe.flyTo(lo / lls.length, la / lls.length, Math.min(4, opts.maxZoom ? (opts.maxZoom - 2) / 1.5 + 1 : 2.4));
+                const { x, y } = size(), mobile = x < 768;
+                const cam = globeFit(lls, x, y, opts.journey ? (mobile ? 62 : Math.min(212, x * .24)) : padX, opts.journey ? Math.min(mobile ? 286 : 215, y * .34) : padY, opts.maxZoom ? Math.min(6, (opts.maxZoom - 2) / 1.4) : 4);
+                views.globe.flyTo(cam.lon, cam.lat, cam.z);
                 afterView();
                 return;
             }

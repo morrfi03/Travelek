@@ -1,11 +1,11 @@
-import { createWorkspace } from "./workspace.js?v=135";
-import { AIRPORTS, BUILTIN, CITIES, STATIONS, airportCodeOf, ensureFlightPairs, flightAllowed, hav, loadCatalog, planeNavWarnings } from "./catalog.js?v=135";
-import { WORLD, ROUTES, assembleRoutes, deleted, drawNavZones, isStrictRoutes, loadAppSettings, loadDeleted, loadExtra, loadWorldPlaces, navLimitsOn, navZonesOn, norm, place, safeSetItem, saveAppSettings, saveDeleted, saveExtra, scheduleCloudSave, searchCatalog, setDeleted, setRoutes, shipNavWarnings, shownPlace, worldRegionMap } from "./cloud.js?v=135";
-import { CITY_LABELS, COLORS, buildGeoSync, buildYearFilter, carAllowed, datedPast, isFuture, modeFilter, pathKm, pumpRoads, reindexStations, roadCache, roadKey, roadQueue, setModeFilter, startTripPlay, stopTripPlay, trainAllowed, tripPlay, updateLiveTrip, yearFilter } from "./roads.js?v=135";
-import { createMap } from "./atlas.js?v=135";
-import { bindScreen } from "./screen.js?v=135";
-import { describeTrip, filterRoutes, rememberDeleted, removeTrip, upsertTrip, withoutRoute } from "./diary.js?v=135";
-import { marksForTab, placesVisitKey, routeBagKey } from "./visit.js?v=135";
+import { createWorkspace } from "./workspace.js?v=136";
+import { AIRPORTS, BUILTIN, CITIES, STATIONS, airportCodeOf, ensureFlightPairs, flightAllowed, hav, loadCatalog, planeNavWarnings } from "./catalog.js?v=136";
+import { WORLD, ROUTES, assembleRoutes, deleted, drawNavZones, isStrictRoutes, loadAppSettings, loadDeleted, loadExtra, loadWorldPlaces, navLimitsOn, navZonesOn, norm, place, safeSetItem, saveAppSettings, saveDeleted, saveExtra, scheduleCloudSave, searchCatalog, setDeleted, setRoutes, shipNavWarnings, shownPlace, worldRegionMap } from "./cloud.js?v=136";
+import { CITY_LABELS, COLORS, buildGeoSync, buildYearFilter, carAllowed, datedPast, isFuture, modeFilter, pathKm, pumpRoads, reindexStations, roadCache, roadKey, roadQueue, setModeFilter, startTripPlay, stopTripPlay, trainAllowed, tripPlay, updateLiveTrip, yearFilter } from "./roads.js?v=136";
+import { createMap } from "./atlas.js?v=136";
+import { bindScreen } from "./screen.js?v=136";
+import { describeTrip, filterRoutes, rememberDeleted, removeTrip, upsertTrip, withoutRoute } from "./diary.js?v=136";
+import { marksForTab, placesVisitKey, routeBagKey } from "./visit.js?v=136";
 "use strict";
 var transports = { plane: "Самолёт", train: "Поезд", car: "Авто", bike: "Вело", walk: "Пешком", ship: "Паром" };
 var geoGeneration = 0;
@@ -4936,6 +4936,8 @@ function setMapView(globe) {
         settings.classList.remove("on");
     if (typeof applyGlobeEffect === "function")
         applyGlobeEffect();
+    if (globeOn && selectedTripId && !tripPlay.on)
+        fitAll();
     if (typeof updateNightLayer === "function")
         updateNightLayer();
 }

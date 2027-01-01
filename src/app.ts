@@ -3826,6 +3826,7 @@ function setMapView(globe){
   var settings=document.getElementById("settings-panel");
   if(settings) settings.classList.remove("on");
   if(typeof applyGlobeEffect==="function") applyGlobeEffect();
+  if(globeOn && selectedTripId && !tripPlay.on) fitAll();
   if(typeof updateNightLayer==="function") updateNightLayer();
 }
 function setRouteNetwork(opts){

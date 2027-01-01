@@ -1,8 +1,8 @@
-import { AIRPORTS, CITIES, STATIONS, flightAllowed } from "./catalog.js?v=135";
-import { nameHas, norm } from "./text.js?v=135";
-import { WORLD } from "./world.js?v=135";
-import { ui } from "./screen.js?v=135";
-import { mergeUsers, nickIsAdmin, preferPack, readStoreDocument, repairVlad } from "./store.js?v=135";
+import { AIRPORTS, CITIES, STATIONS, flightAllowed } from "./catalog.js?v=136";
+import { nameHas, norm } from "./text.js?v=136";
+import { WORLD } from "./world.js?v=136";
+import { ui } from "./screen.js?v=136";
+import { mergeUsers, nickIsAdmin, preferPack, readStoreDocument, repairVlad } from "./store.js?v=136";
 export { nameHas, norm, WORLD };
 "use strict";
 export function safeSetItem(key, val) {
